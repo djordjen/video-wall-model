@@ -111,6 +111,39 @@
       letter-spacing: 1.2px;
       border-bottom: 1px solid #162840;
       padding-bottom: 7px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .section-title.collapsible {
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .section-title.collapsible:hover {
+      color: #5aaad0;
+    }
+
+    .section-chevron {
+      font-style: normal;
+      font-size: 9px;
+      transition: transform 0.2s;
+      display: inline-block;
+    }
+
+    .section-title.collapsed .section-chevron {
+      transform: rotate(-90deg);
+    }
+
+    .collapsible-body {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .collapsible-body.collapsed {
+      display: none;
     }
 
     .field {
@@ -272,6 +305,9 @@
       font-size: 11px;
       cursor: pointer;
       text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       transition: all 0.15s;
       user-select: none;
     }
@@ -294,14 +330,33 @@
     }
 
     /* Specs */
-    .spec-table {
-      font-size: 10px;
-      line-height: 2;
-      color: #3a5a7a;
+
+    /* Monitor model select */
+    #monitor-model-select {
+      width: 100%;
+      padding: 8px 10px;
+      background: #111e2e;
+      border: 1px solid #1e3a5a;
+      border-radius: 6px;
+      color: #dff0ff;
+      font-size: 12px;
+      cursor: pointer;
+      outline: none;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%233a7aaa'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      padding-right: 28px;
     }
 
-    .spec-table span {
-      color: #5a8aaa;
+    #monitor-model-select:focus {
+      border-color: #3a8acd;
+    }
+
+    #monitor-model-select option {
+      background: #0d1826;
+      color: #dff0ff;
     }
 
     /* ── Canvas area ────────────────────────────────────────────────────── */
@@ -340,6 +395,163 @@
       pointer-events: none;
     }
 
+    #grid-controls {
+      position: absolute;
+      bottom: 52px;
+      right: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+    }
+
+    #grid-size-label {
+      font-size: 10px;
+      color: #2e4e6e;
+      text-align: right;
+      pointer-events: none;
+    }
+
+    .grid-ctrl-row {
+      display: flex;
+      gap: 4px;
+    }
+
+    .grid-ctrl-btn {
+      width: 22px;
+      height: 22px;
+      background: #111e2e;
+      border: 1px solid #1e3a5a;
+      border-radius: 5px;
+      color: #4a6a8a;
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+      user-select: none;
+      padding: 0;
+    }
+
+    .grid-ctrl-btn:hover {
+      border-color: #2a5a8a;
+      color: #8ab8d8;
+    }
+
+    /* Share button (inside top-right overlay) */
+    #share-btn {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 3px 9px;
+      background: #0d1826;
+      border: 1px solid #1e3a5a;
+      border-radius: 4px;
+      color: #3a7aaa;
+      font-size: 10px;
+      cursor: pointer;
+      pointer-events: auto;
+      transition: all 0.15s;
+    }
+
+    #share-btn:hover {
+      border-color: #2a5a8a;
+      color: #6ac4f4;
+    }
+
+    /* Share dialog */
+    #share-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #share-backdrop.open { display: flex; }
+
+    #share-dialog {
+      background: #0d1826;
+      border: 1px solid #1e3a5a;
+      border-radius: 10px;
+      padding: 22px 24px;
+      width: 460px;
+      max-width: 92vw;
+      color: #c8d8e8;
+    }
+
+    #share-dialog h3 {
+      font-size: 13px;
+      font-weight: 700;
+      color: #dff0ff;
+      margin-bottom: 14px;
+    }
+
+    .share-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #4a6a8a;
+      padding: 4px 0;
+      border-bottom: 1px solid #0e1e30;
+    }
+
+    .share-row span:last-child {
+      color: #8ab8d8;
+      font-family: 'Consolas', monospace;
+    }
+
+    #share-url {
+      display: block;
+      width: 100%;
+      margin-top: 14px;
+      background: #060c14;
+      border: 1px solid #1e3a5a;
+      border-radius: 5px;
+      color: #5aaddd;
+      font-size: 10px;
+      font-family: 'Consolas', monospace;
+      padding: 8px;
+      resize: none;
+      height: 52px;
+    }
+
+    #share-url:focus { outline: none; border-color: #2a5a8a; }
+
+    .share-btns {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      justify-content: flex-end;
+    }
+
+    .share-btns button {
+      padding: 6px 16px;
+      border-radius: 5px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    #share-copy-btn {
+      background: #122a48;
+      border: 1px solid #3a8acd;
+      color: #6ac4f4;
+    }
+
+    #share-copy-btn:hover { background: #1a3a5a; }
+
+    #share-close-btn {
+      background: #111e2e;
+      border: 1px solid #1e3a5a;
+      color: #4a6a8a;
+    }
+
+    #share-close-btn:hover { color: #8ab8d8; }
+
     #overlay-cam {
       position: absolute;
       bottom: 12px;
@@ -359,6 +571,19 @@
     #overlay-cam br:first-of-type {
       display: block;
       margin-top: 4px;
+    }
+
+    #overlay-cost {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #c8c8c8;
+      text-align: left;
+      line-height: 1.8;
+      pointer-events: none;
+      letter-spacing: 0.3px;
     }
 
     /* Dimension line labels (CSS2D) */
@@ -413,6 +638,7 @@
       letter-spacing: 0.3px;
       text-shadow: 0 0 6px rgba(255, 136, 0, 0.4);
     }
+
     .depth-label {
       background: rgba(6, 12, 20, 0.82);
       border: 1px solid rgba(64, 192, 96, 0.55);
@@ -457,8 +683,10 @@
     <div class="field">
       <div class="field-label">Monitor Orientation</div>
       <div class="radio-row">
-        <div class="rb"><input type="radio" name="orient" id="o-portrait" value="portrait" checked><label for="o-portrait">↕ Portrait</label></div>
-        <div class="rb"><input type="radio" name="orient" id="o-landscape" value="landscape"><label for="o-landscape">↔ Landscape</label></div>
+        <div class="rb"><input type="radio" name="orient" id="o-portrait" value="portrait" checked><label
+            for="o-portrait">↕ Portrait</label></div>
+        <div class="rb"><input type="radio" name="orient" id="o-landscape" value="landscape"><label for="o-landscape">↔
+            Landscape</label></div>
       </div>
     </div>
 
@@ -493,8 +721,9 @@
       ⚠ Consoles intersect with monitors!
     </div>
 
-    <div class="section-title">Arc Information</div>
+    <div class="section-title collapsible" onclick="toggleSection(this)">Arc Information <span class="section-chevron">▾</span></div>
 
+    <div class="collapsible-body">
     <div class="info-box">
       <div class="info-row">
         <span class="il">Total Arc Span</span>
@@ -518,13 +747,15 @@
       </div>
     </div>
 
-    <div class="warning-box" id="warn-box">
+    <div class="warning-box" id="warn-box" style="display:none !important">
       ⚠ Arc exceeds 180°. Increase radius or reduce monitor count.
       Minimum radius for current count is shown above.
     </div>
+    </div>
 
-    <div class="section-title">Dimensions</div>
+    <div class="section-title collapsible" onclick="toggleSection(this)">Dimensions <span class="section-chevron">▾</span></div>
 
+    <div class="collapsible-body">
     <div class="info-box">
       <div class="info-row">
         <span class="il">Chord Width (W)</span>
@@ -547,26 +778,52 @@
         <span class="iv" id="i-layout-depth">—</span>
       </div>
     </div>
+    </div>
 
     <div class="section-title">Camera</div>
 
     <div class="cam-row">
-      <div class="cam-btn active" id="btn-orb" onclick="setCam('orbit')">🔄 Orbit</div>
-      <div class="cam-btn" id="btn-fp" onclick="setCam('fp')">👁 First Person</div>
-      <div class="cam-btn" id="btn-walk" onclick="setCam('walk')">🚶 Walk</div>
+      <div class="cam-btn active" id="btn-orb" onclick="setCam('orbit')">Orbit</div>
+      <div class="cam-btn" id="btn-fp" onclick="setCam('fp')">First Person</div>
+      <div class="cam-btn" id="btn-walk" onclick="setCam('walk')">Walk</div>
     </div>
     <div class="hint" id="cam-hint">Left-drag to orbit &nbsp;·&nbsp; Scroll to zoom &nbsp;·&nbsp; Right-drag to pan
     </div>
 
     <div class="section-title">Monitor Specifications</div>
 
-    <div class="spec-table">
-      <div>Model &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span>Sharp PN-UN553S</span></div>
-      <div>Size &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span>55″ diagonal</span></div>
-      <div>Orientation <span id="spec-orient">Portrait</span></div>
-      <div>Width &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span>681.3 mm</span></div>
-      <div>Height &nbsp;&nbsp;&nbsp;&nbsp; <span>1 210.5 mm</span></div>
-      <div>Depth &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span>103 mm</span></div>
+    <div class="field">
+      <div class="field-label">Monitor Model</div>
+      <select id="monitor-model-select">
+        <option value="">Loading…</option>
+      </select>
+    </div>
+
+    <div class="info-box">
+      <div class="info-row">
+        <span class="il">Size</span>
+        <span class="iv" id="spec-size">—</span>
+      </div>
+      <div class="info-row">
+        <span class="il">Orientation</span>
+        <span class="iv" id="spec-orient">Portrait</span>
+      </div>
+      <div class="info-row">
+        <span class="il">Width</span>
+        <span class="iv" id="spec-width">—</span>
+      </div>
+      <div class="info-row">
+        <span class="il">Height</span>
+        <span class="iv" id="spec-height">—</span>
+      </div>
+      <div class="info-row">
+        <span class="il">Depth</span>
+        <span class="iv" id="spec-depth">—</span>
+      </div>
+      <div class="info-row">
+        <span class="il">Bezel</span>
+        <span class="iv" id="spec-bezel">—</span>
+      </div>
     </div>
 
   </div>
@@ -576,11 +833,35 @@
     <button id="panel-toggle" onclick="togglePanel()" title="Toggle panel">‹</button>
     <canvas id="c"></canvas>
     <div id="overlay">
-      Sharp PN-UN553S · 55″ <span id="overlay-orient">Portrait</span><br>
-      Monitors face inward · Radius to back face
+      <span id="overlay-model">Sharp PN-UN553S · 55″</span> <span id="overlay-orient">Portrait</span><br>
+      Monitors face inward · Radius to back face<br>
+      <button id="share-btn" onclick="openShareDialog()" title="Share this configuration">⬡ Share</button>
+    </div>
+    <div id="grid-controls">
+      <div id="grid-size-label">Grid: 10 cm</div>
+      <div class="grid-ctrl-row">
+        <button class="grid-ctrl-btn" onclick="changeGridSize(-0.1)" title="Decrease grid cell size by 10 cm">−</button>
+        <button class="grid-ctrl-btn" onclick="changeGridSize(+0.1)" title="Increase grid cell size by 10 cm">+</button>
+      </div>
     </div>
     <div id="overlay-bottom">
       MOL Training Center (Europe) LLC
+    </div>
+
+  <!-- Share dialog (outside viewport so backdrop covers everything) -->
+  <div id="share-backdrop" onclick="closeShareBackdrop(event)">
+    <div id="share-dialog">
+      <h3>🔗 Share Configuration</h3>
+      <div id="share-params"></div>
+      <textarea id="share-url" readonly></textarea>
+      <div class="share-btns">
+        <button id="share-close-btn" onclick="closeShareDialog()">Close</button>
+        <button id="share-copy-btn" onclick="copyShareLink()">Copy Link</button>
+      </div>
+    </div>
+  </div>
+    <div id="overlay-cost">
+      <span id="cost-lbl">TOTAL Cost: —</span>
     </div>
     <div id="overlay-cam">
       CAMERA<br>
@@ -611,10 +892,10 @@
     /* ─────────────────────────────────────────────────────────────────────────────
        MONITOR CONSTANTS  (all in metres)
     ───────────────────────────────────────────────────────────────────────────── */
-    const W = 0.6813;   // portrait width
-    const H = 1.2105;   // portrait height
-    const D = 0.103;    // depth
-    const BZ = 0.001;    // bezel inset (~1 mm per side → 2 mm total junction)
+    let W = 0.6813;   // portrait width  (m, updated when monitor model changes)
+    let H = 1.2105;   // portrait height (m, updated when monitor model changes)
+    let D = 0.103;    // depth           (m, updated when monitor model changes)
+    let BZ = 0.001;   // bezel inset     (m, updated when monitor model changes)
     const DEFAULT_CENTER_Y = 1.10; // used only for initial camera / orbit target
     const EYE_Y = 1.65; // operator eye height
 
@@ -672,7 +953,8 @@
     floor.receiveShadow = true;
     scene.add(floor);
 
-    const grid = new THREE.GridHelper(50, 50, 0x0d2035, 0x0d2035);
+    let gridCellSize = 0.1; // metres; default 10 cm
+    let grid = new THREE.GridHelper(50, 500, 0x0d2035, 0x0d2035);
     grid.position.y = 0.001;
     scene.add(grid);
 
@@ -688,12 +970,12 @@
     // Group that holds all 5 consoles so they can be moved together
     const consoleGroup = new THREE.Group();
     scene.add(consoleGroup);
-    let consoleBackZLocal  = 0; // back Z of central console in group-local space
+    let consoleBackZLocal = 0; // back Z of central console in group-local space
     let consoleFrontZLocal = 0; // front Z of central console in group-local space
 
     // Orange line: console back → monitor front face
     const distLineGeo = new THREE.BufferGeometry();
-    distLineGeo.setAttribute('position', new THREE.Float32BufferAttribute([0,1,0, 0,1,-1], 3));
+    distLineGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, -1], 3));
     const distLine = new THREE.Line(
       distLineGeo,
       new THREE.LineBasicMaterial({ color: 0xff8800, depthTest: false, transparent: true, opacity: 0.95 })
@@ -775,7 +1057,7 @@
       consoleGroup.add(central);
 
       // Save back and front Z of central in group-local space
-      consoleBackZLocal  = central.position.z + boxC.min.z;
+      consoleBackZLocal = central.position.z + boxC.min.z;
       consoleFrontZLocal = central.position.z + boxC.max.z;
 
       // Target centre-Z for side consoles so their back (min.z) aligns with central's back
@@ -1318,12 +1600,12 @@
     let fpDrag = false, fpLastX = 0;
 
     /* ── Walk mode state ─────────────────────────────────────────────────────── */
-    const walkPos   = new THREE.Vector3(0, EYE_Y, 0);
-    let walkYaw     = 0;      // horizontal look angle (rad)
-    let walkPitch   = 0;      // vertical look angle (rad)
-    let walkFov     = 60;     // current field of view
-    let walkDrag    = false, walkLastX = 0, walkLastY = 0;
-    const walkKeys  = {};     // currently pressed key codes
+    const walkPos = new THREE.Vector3(0, EYE_Y, 0);
+    let walkYaw = 0;      // horizontal look angle (rad)
+    let walkPitch = 0;      // vertical look angle (rad)
+    let walkFov = 60;     // current field of view
+    let walkDrag = false, walkLastX = 0, walkLastY = 0;
+    const walkKeys = {};     // currently pressed key codes
 
     function updateFP() {
       camera.position.set(0, EYE_Y, 0);
@@ -1341,19 +1623,20 @@
     }
 
     function tickWalk(dt) {
-      const spd   = 2.5; // m/s base movement speed
-      const fwd   = new THREE.Vector3( Math.sin(walkYaw),  0, -Math.cos(walkYaw));
-      const right = new THREE.Vector3( Math.cos(walkYaw),  0,  Math.sin(walkYaw));
-      if (walkKeys['KeyW']  || walkKeys['ArrowUp'])    walkPos.addScaledVector(fwd,    spd * dt);
-      if (walkKeys['KeyS']  || walkKeys['ArrowDown'])  walkPos.addScaledVector(fwd,   -spd * dt);
-      if (walkKeys['KeyA']  || walkKeys['ArrowLeft'])  walkPos.addScaledVector(right, -spd * dt);
-      if (walkKeys['KeyD']  || walkKeys['ArrowRight']) walkPos.addScaledVector(right,  spd * dt);
-      walkPos.y = EYE_Y; // keep feet on the ground
+      const spd = 2.5; // m/s base movement speed
+      const fwd = new THREE.Vector3(Math.sin(walkYaw), 0, -Math.cos(walkYaw));
+      const right = new THREE.Vector3(Math.cos(walkYaw), 0, Math.sin(walkYaw));
+      if (walkKeys['KeyW'] || walkKeys['ArrowUp']) walkPos.addScaledVector(fwd, spd * dt);
+      if (walkKeys['KeyS'] || walkKeys['ArrowDown']) walkPos.addScaledVector(fwd, -spd * dt);
+      if (walkKeys['KeyA'] || walkKeys['ArrowLeft']) walkPos.addScaledVector(right, -spd * dt);
+      if (walkKeys['KeyD'] || walkKeys['ArrowRight']) walkPos.addScaledVector(right, spd * dt);
+      if (walkKeys['KeyE']) walkPos.y += spd * dt;
+      if (walkKeys['KeyQ']) walkPos.y -= spd * dt;
       updateWalk();
     }
 
     renderer.domElement.addEventListener('mousedown', e => {
-      if (camMode === 'fp')   { fpDrag   = true; fpLastX   = e.clientX; }
+      if (camMode === 'fp') { fpDrag = true; fpLastX = e.clientX; }
       if (camMode === 'walk') { walkDrag = true; walkLastX = e.clientX; walkLastY = e.clientY; }
     });
     window.addEventListener('mouseup', () => { fpDrag = false; walkDrag = false; });
@@ -1365,10 +1648,10 @@
         updateFP();
       }
       if (walkDrag && camMode === 'walk') {
-        walkYaw   -= (e.clientX - walkLastX) * 0.003;
+        walkYaw -= (e.clientX - walkLastX) * 0.003;
         walkPitch += (e.clientY - walkLastY) * 0.003;
-        walkPitch  = Math.max(-Math.PI * 0.44, Math.min(Math.PI * 0.44, walkPitch));
-        walkLastX  = e.clientX; walkLastY = e.clientY;
+        walkPitch = Math.max(-Math.PI * 0.44, Math.min(Math.PI * 0.44, walkPitch));
+        walkLastX = e.clientX; walkLastY = e.clientY;
         updateWalk();
       }
     });
@@ -1385,7 +1668,7 @@
     window.addEventListener('keydown', e => {
       if (camMode !== 'walk') return;
       walkKeys[e.code] = true;
-      if (['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))
+      if (['KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyE', 'KeyQ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code))
         e.preventDefault();
     });
     window.addEventListener('keyup', e => { walkKeys[e.code] = false; });
@@ -1406,8 +1689,8 @@
 
     window.setCam = function (mode) {
       camMode = mode;
-      document.getElementById('btn-orb').classList.toggle('active',  mode === 'orbit');
-      document.getElementById('btn-fp').classList.toggle('active',   mode === 'fp');
+      document.getElementById('btn-orb').classList.toggle('active', mode === 'orbit');
+      document.getElementById('btn-fp').classList.toggle('active', mode === 'fp');
       document.getElementById('btn-walk').classList.toggle('active', mode === 'walk');
 
       // Always restore default FOV when switching modes
@@ -1442,6 +1725,75 @@
       panel.classList.toggle('hidden');
       btn.textContent = panel.classList.contains('hidden') ? '›' : '‹';
       setTimeout(resize, 260); // re-fit canvas after transition ends
+    };
+
+    window.toggleSection = function (titleEl) {
+      titleEl.classList.toggle('collapsed');
+      titleEl.nextElementSibling.classList.toggle('collapsed');
+    };
+
+    /* ─────────────────────────────────────────────────────────────────────────────
+       SHARE DIALOG
+    ───────────────────────────────────────────────────────────────────────────── */
+    window.openShareDialog = function () {
+      const params = new URLSearchParams();
+      params.set('n',     document.querySelector('input[name="cnt"]:checked').value);
+      params.set('orient',document.querySelector('input[name="orient"]:checked').value);
+      params.set('r',     document.getElementById('r-num').value);
+      params.set('elev',  document.getElementById('elev-num').value);
+      params.set('cdist', document.getElementById('cdist-num').value);
+      params.set('model', document.getElementById('monitor-model-select').value);
+      const url = location.origin + location.pathname + '?' + params.toString();
+      document.getElementById('share-url').value = url;
+
+      const sel = document.getElementById('monitor-model-select');
+      const modelText = sel.options[sel.selectedIndex]?.text || '—';
+      const orient = params.get('orient');
+      document.getElementById('share-params').innerHTML = [
+        ['Monitors',                   params.get('n')],
+        ['Orientation',                orient === 'landscape' ? '↔ Landscape' : '↕ Portrait'],
+        ['Radius to back of monitors', params.get('r') + ' cm'],
+        ['Elevation',                  params.get('elev') + ' cm'],
+        ['Distance to central monitor',params.get('cdist') + ' cm'],
+        ['Monitor model',              modelText],
+      ].map(([k, v]) => `<div class="share-row"><span>${k}</span><span>${v}</span></div>`).join('');
+
+      document.getElementById('share-copy-btn').textContent = 'Copy Link';
+      document.getElementById('share-backdrop').classList.add('open');
+    };
+
+    window.closeShareBackdrop = function (e) {
+      if (e.target === document.getElementById('share-backdrop'))
+        document.getElementById('share-backdrop').classList.remove('open');
+    };
+
+    window.closeShareDialog = function () {
+      document.getElementById('share-backdrop').classList.remove('open');
+    };
+
+    window.copyShareLink = function () {
+      const val = document.getElementById('share-url').value;
+      navigator.clipboard.writeText(val).then(() => {
+        const btn = document.getElementById('share-copy-btn');
+        btn.textContent = '✓ Copied!';
+        setTimeout(() => { btn.textContent = 'Copy Link'; }, 2000);
+      }).catch(() => {
+        document.getElementById('share-url').select();
+        document.execCommand('copy');
+      });
+    };
+
+    window.changeGridSize = function (delta) {
+      const next = Math.round((gridCellSize + delta) * 100) / 100;
+      if (next < 0.1 || next > 5.0) return; // clamp: 10 cm – 500 cm
+      gridCellSize = next;
+      scene.remove(grid);
+      const divisions = Math.round(50 / gridCellSize);
+      grid = new THREE.GridHelper(50, divisions, 0x0d2035, 0x0d2035);
+      grid.position.y = 0.001;
+      scene.add(grid);
+      document.getElementById('grid-size-label').textContent =
+        'Grid: ' + Math.round(gridCellSize * 100) + ' cm';
     };
 
     /* ─────────────────────────────────────────────────────────────────────────────
@@ -1500,17 +1852,17 @@
       const R_back = getR();
       const R_front = R_back - D;
       const consoleFrontWorldZ = consoleGroup.position.z + consoleFrontZLocal;
-      const monitorBackWorldZ  = -R_back;
+      const monitorBackWorldZ = -R_back;
       const totalDepthM = consoleFrontWorldZ - monitorBackWorldZ;
 
       // X position: left of the layout arc (same approach as sagitta line)
-      const N     = getN();
+      const N = getN();
       const thetaStep = 2 * Math.atan(mW / (2 * R_front));
       const thetaOuter = ((N - 1) / 2) * thetaStep;
       const halfChord = R_front * Math.sin(thetaOuter) + Math.cos(thetaOuter) * mW / 2;
-      const dx  = -(halfChord + 0.45); // 45 cm left of the arc left edge
-      const DY  = 0.006;
-      const TK  = 0.10; // tick half-length in X
+      const dx = -(halfChord + 0.45); // 45 cm left of the arc left edge
+      const DY = 0.006;
+      const TK = 0.10; // tick half-length in X
 
       const p = depthSegsGeo.attributes.position;
       // main line
@@ -1539,9 +1891,9 @@
       consoleGroup.position.z = -R_front + getConsoleDist() - consoleBackZLocal;
 
       // Update orange distance line
-      const monFrontZ  = -R_front;
-      const conBackZ   = consoleGroup.position.z + consoleBackZLocal;
-      const lineY      = 1.0;
+      const monFrontZ = -R_front;
+      const conBackZ = consoleGroup.position.z + consoleBackZLocal;
+      const lineY = 1.0;
       const pos = distLineGeo.attributes.position;
       pos.setXYZ(0, 0, lineY, conBackZ);
       pos.setXYZ(1, 0, lineY, monFrontZ);
@@ -1556,7 +1908,7 @@
       checkCollisions();
     }
 
-    function refresh() { buildLayout(getN(), getR(), getElev()); updateConsoleGroupZ(); }
+    function refresh() { buildLayout(getN(), getR(), getElev()); updateConsoleGroupZ(); updateCostLabel(); }
 
     document.querySelectorAll('input[name="cnt"]').forEach(r => r.addEventListener('change', refresh));
 
@@ -1565,7 +1917,7 @@
       mW = landscape ? H : W;
       mH = landscape ? W : H;
       SCR_CW = landscape ? 1024 : 512;
-      SCR_CH = landscape ? 512  : 1024;
+      SCR_CH = landscape ? 512 : 1024;
       HORIZ_Y = Math.round(SCR_CH * 0.50);
       const label = landscape ? 'Landscape' : 'Portrait';
       document.getElementById('spec-orient').textContent = label;
@@ -1587,6 +1939,81 @@
     const cdRng = document.getElementById('cdist-rng');
     cdNum.addEventListener('input', () => { cdRng.value = cdNum.value; updateConsoleGroupZ(); });
     cdRng.addEventListener('input', () => { cdNum.value = cdRng.value; updateConsoleGroupZ(); });
+
+    /* ─────────────────────────────────────────────────────────────────────────────
+       MONITOR MODEL LOADER
+    ───────────────────────────────────────────────────────────────────────────── */
+    let currentMonitorPrice = 0;
+
+    function updateCostLabel() {
+      const total = currentMonitorPrice * getN();
+      document.getElementById('cost-lbl').textContent =
+        'TOTAL Cost: ' + total.toLocaleString('en-US') + ' €';
+    }
+
+    function applyMonitorModel(m) {
+      W = m.Width / 1000;
+      H = m.Height / 1000;
+      D = m.Depth / 1000;
+      BZ = m.Bezel / 1000;
+      const landscape = document.getElementById('o-landscape').checked;
+      mW = landscape ? H : W;
+      mH = landscape ? W : H;
+      document.getElementById('spec-size').textContent = m.Size + ' diagonal';
+      document.getElementById('spec-width').textContent = m.Width + ' mm';
+      document.getElementById('spec-height').textContent = m.Height + ' mm';
+      document.getElementById('spec-depth').textContent = m.Depth + ' mm';
+      document.getElementById('spec-bezel').textContent = m.Bezel + ' mm';
+      document.getElementById('overlay-model').textContent = m.Model + ' · ' + m.Size;
+      currentMonitorPrice = m.Price;
+      refresh();
+    }
+
+    fetch('https://n8n.moltce.net/webhook/0712ce49-6bcb-4e42-a1ef-ae98b34e240a')
+      .then(r => r.json())
+      .then(models => {
+        const sel = document.getElementById('monitor-model-select');
+        sel.innerHTML = '';
+        models.forEach((m, i) => {
+          const opt = document.createElement('option');
+          opt.value = i;
+          opt.textContent = m.Model + ' (' + m.Size + ')';
+          sel.appendChild(opt);
+        });
+        sel.addEventListener('change', () => applyMonitorModel(models[parseInt(sel.value)]));
+
+        // Restore state from URL query params (if any)
+        const urlP = new URLSearchParams(location.search);
+        const modelIdx = urlP.has('model')
+          ? Math.max(0, Math.min(models.length - 1, parseInt(urlP.get('model')) || 0))
+          : 0;
+        sel.value = modelIdx;
+
+        if (urlP.has('n')) {
+          const r = document.querySelector(`input[name="cnt"][value="${urlP.get('n')}"]`);
+          if (r) r.checked = true;
+        }
+        [['r', 'r-num', 'r-rng'], ['elev', 'elev-num', 'elev-rng'], ['cdist', 'cdist-num', 'cdist-rng']]
+          .forEach(([key, numId, rngId]) => {
+            if (urlP.has(key)) {
+              document.getElementById(numId).value = urlP.get(key);
+              document.getElementById(rngId).value = urlP.get(key);
+            }
+          });
+
+        // Apply model (sets W/H dims, calls refresh)
+        applyMonitorModel(models[modelIdx]);
+
+        // Apply orientation after model so mW/mH are computed from correct dims
+        if (urlP.has('orient')) {
+          const r = document.querySelector(`input[name="orient"][value="${urlP.get('orient')}"]`);
+          if (r && !r.checked) { r.checked = true; r.dispatchEvent(new Event('change')); }
+        }
+      })
+      .catch(() => {
+        const sel = document.getElementById('monitor-model-select');
+        sel.innerHTML = '<option value="">Failed to load models</option>';
+      });
 
     /* ─────────────────────────────────────────────────────────────────────────────
        RESIZE
@@ -1613,7 +2040,7 @@
       requestAnimationFrame(animate);
       animateScreens(ts / 1000);
       if (camMode === 'orbit') orbit.update();
-      if (camMode === 'walk')  tickWalk(dt);
+      if (camMode === 'walk') tickWalk(dt);
       renderer.render(scene, camera);
       labelRenderer.render(scene, camera);
 
@@ -1623,7 +2050,7 @@
       camera.getWorldDirection(dir);
       const lookAt = p.clone().addScaledVector(dir, 1);
       document.getElementById('cam-mode-lbl').textContent =
-        `Mode: ${ camMode === 'orbit' ? 'Orbit' : camMode === 'fp' ? 'First-Person' : 'Walk' }`;
+        `Mode: ${camMode === 'orbit' ? 'Orbit' : camMode === 'fp' ? 'First-Person' : 'Walk'}`;
       document.getElementById('cam-pos-lbl').textContent =
         `Pos  X ${(p.x * 100).toFixed(1)} cm  Y ${(p.y * 100).toFixed(1)} cm  Z ${(p.z * 100).toFixed(1)} cm`;
       document.getElementById('cam-look-lbl').textContent =
