@@ -667,6 +667,22 @@
       letter-spacing: 0.3px;
       text-shadow: 0 0 6px rgba(64, 192, 96, 0.35);
     }
+
+    /* ── Top-view print-ready overrides ──────────────────────────────────────── */
+    body.top-view #overlay            { color: #333; }
+    body.top-view #overlay-bottom     { color: #555; }
+    body.top-view #cost-lbl           { color: #111 !important; }
+    body.top-view #cost-comment       { color: #444 !important; }
+    body.top-view #overlay-cam        { display: none; }
+    body.top-view #grid-size-label    { color: #333; }
+    body.top-view .grid-ctrl-btn      { background: #e8e8e8; border-color: #aaa; color: #333; }
+    body.top-view .grid-ctrl-btn:hover{ border-color: #555; color: #000; }
+    body.top-view #share-btn          { background: #e8e8e8; border-color: #aaa; color: #333; }
+    body.top-view #share-btn:hover    { border-color: #555; color: #000; }
+    body.top-view .dim-label          { background: rgba(255,255,255,0.92); border-color: rgba(0,0,0,0.4); color: #111; text-shadow: none; }
+    body.top-view .angle-label        { color: #333; text-shadow: none; }
+    body.top-view .dist-label         { background: rgba(255,255,255,0.92); border-color: rgba(0,0,0,0.4); color: #111; text-shadow: none; }
+    body.top-view .depth-label        { background: rgba(255,255,255,0.92); border-color: rgba(0,0,0,0.4); color: #111; text-shadow: none; }
   </style>
 </head>
 
@@ -801,6 +817,7 @@
       <div class="cam-btn active" id="btn-orb" onclick="setCam('orbit')">Orbit</div>
       <div class="cam-btn" id="btn-fp" onclick="setCam('fp')">First Person</div>
       <div class="cam-btn" id="btn-walk" onclick="setCam('walk')">Walk</div>
+      <div class="cam-btn" id="btn-top" onclick="setCam('top')">Top View</div>
     </div>
     <div class="hint" id="cam-hint">Left-drag to orbit &nbsp;·&nbsp; Scroll to zoom &nbsp;·&nbsp; Right-drag to pan
     </div>
@@ -952,8 +969,10 @@
     /* ─────────────────────────────────────────────────────────────────────────────
        LIGHTING
     ───────────────────────────────────────────────────────────────────────────── */
-    scene.add(new THREE.AmbientLight(0x1a2a3a, 1.2));
-    scene.add(new THREE.HemisphereLight(0x1a304a, 0x080c10, 1.0));
+    const ambientLight = new THREE.AmbientLight(0x1a2a3a, 1.2);
+    scene.add(ambientLight);
+    const hemiLight = new THREE.HemisphereLight(0x1a304a, 0x080c10, 1.0);
+    scene.add(hemiLight);
 
     const sun = new THREE.DirectionalLight(0x7aaacf, 1.8);
     sun.position.set(4, 10, 5);
@@ -1707,11 +1726,160 @@
       }
     }, { passive: true });
 
+    /* ── TOP VIEW ─────────────────────────────────────────────────────────────── */
+    const topCam = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 200);
+    let topActive = false;
+    let _topSaved = null;
+
+    function fitTopCam() {
+      const box = new THREE.Box3().setFromObject(monitorGroup);
+      if (consoleGroup.children.length) box.expandByObject(consoleGroup);
+      if (box.isEmpty()) box.set(new THREE.Vector3(-3, 0, -5), new THREE.Vector3(3, 4, 2));
+      const size = new THREE.Vector3(); box.getSize(size);
+      const cx = (box.min.x + box.max.x) / 2;
+      const cz = (box.min.z + box.max.z) / 2;
+      const pad = 1.0;
+      const hw = size.x / 2 + pad;
+      const hd = size.z / 2 + pad;
+      const aspect = vp.clientWidth / vp.clientHeight;
+      let halfW, halfH;
+      if (hw / hd > aspect) { halfW = hw; halfH = hw / aspect; }
+      else { halfH = hd; halfW = hd * aspect; }
+      topCam.left = -halfW; topCam.right = halfW;
+      topCam.top = halfH;   topCam.bottom = -halfH;
+      topCam.position.set(cx, 80, cz);
+      topCam.up.set(0, 0, -1);
+      topCam.lookAt(cx, 0, cz);
+      topCam.updateProjectionMatrix();
+    }
+
+    function _applyTopMat(mat, hex, opacity = 1) {
+      if (!mat) return;
+      if (mat.color) mat.color.set(hex);
+      if (mat.emissive) mat.emissive.set(0x000000);
+      if (mat.map !== undefined) mat.map = null;
+      mat.opacity = opacity; mat.transparent = opacity < 1;
+      if (mat.roughness !== undefined) mat.roughness = 0.8;
+      if (mat.metalness !== undefined) mat.metalness = 0;
+      mat.needsUpdate = true;
+    }
+
+    function applyTopViewToSceneObjects() {
+      arcObjects.forEach(o => {
+        if ((o.isLine || o.isMesh) && o.material) _applyTopMat(o.material, 0x666666, 0.9);
+      });
+      monitorGroup.traverse(c => {
+        if (c.isMesh && c.material && c.material !== matBezel) {
+          const mats = Array.isArray(c.material) ? c.material : [c.material];
+          mats.forEach(m => _applyTopMat(m, 0xdddddd, 1));
+        }
+      });
+    }
+
+    function enterTopView() {
+      orbit.enabled = false;
+      topActive = true;
+      _topSaved = {
+        bg: scene.background.clone(),
+        fog: scene.fog,
+        ambientColor: ambientLight.color.clone(),
+        ambientIntensity: ambientLight.intensity,
+        hemiSkyColor: hemiLight.color.clone(),
+        hemiGroundColor: hemiLight.groundColor.clone(),
+        hemiIntensity: hemiLight.intensity,
+        sunColor: sun.color.clone(),
+        sunIntensity: sun.intensity,
+        floorColor: floor.material.color.clone(),
+        floorRoughness: floor.material.roughness,
+        bezelColor: matBezel.color.clone(),
+        bezelRoughness: matBezel.roughness,
+        bezelMetalness: matBezel.metalness,
+        opRingColor: opRing.material.color.clone(),
+        opRingOpacity: opRing.material.opacity,
+        consMats: [],
+      };
+      // Save & gray out console group (loaded from FBX, not recreated on refresh)
+      consoleGroup.traverse(c => {
+        if (c.isMesh && c.material) {
+          const mats = Array.isArray(c.material) ? c.material : [c.material];
+          mats.forEach(m => {
+            _topSaved.consMats.push({
+              mat: m,
+              color: m.color ? m.color.clone() : null,
+              emissive: m.emissive ? m.emissive.clone() : null,
+              map: m.map !== undefined ? m.map : undefined,
+              opacity: m.opacity, transparent: m.transparent,
+              roughness: m.roughness, metalness: m.metalness,
+            });
+            _applyTopMat(m, 0x999999);
+          });
+        }
+      });
+      scene.background = new THREE.Color(0xffffff);
+      scene.fog = null;
+      ambientLight.color.set(0xffffff); ambientLight.intensity = 3;
+      hemiLight.intensity = 0;
+      sun.intensity = 0;
+      floor.material.color.set(0xffffff); floor.material.roughness = 0.8;
+      floor.material.needsUpdate = true;
+      const gridMats = Array.isArray(grid.material) ? grid.material : [grid.material];
+      gridMats.forEach(m => { if (m.color) m.color.set(0xcccccc); m.vertexColors = false; m.needsUpdate = true; });
+      matBezel.color.set(0x888888); matBezel.roughness = 0.8; matBezel.metalness = 0;
+      matBezel.needsUpdate = true;
+      opRing.material.color.set(0x444444); opRing.material.opacity = 0.8;
+      applyTopViewToSceneObjects();
+      fitTopCam();
+      document.body.classList.add('top-view');
+    }
+
+    function exitTopView() {
+      if (!_topSaved) return;
+      topActive = false;
+      const s = _topSaved; _topSaved = null;
+      scene.background = s.bg;
+      scene.fog = s.fog;
+      ambientLight.color.copy(s.ambientColor); ambientLight.intensity = s.ambientIntensity;
+      hemiLight.color.copy(s.hemiSkyColor); hemiLight.groundColor.copy(s.hemiGroundColor);
+      hemiLight.intensity = s.hemiIntensity;
+      sun.color.copy(s.sunColor); sun.intensity = s.sunIntensity;
+      floor.material.color.copy(s.floorColor); floor.material.roughness = s.floorRoughness;
+      floor.material.needsUpdate = true;
+      matBezel.color.copy(s.bezelColor); matBezel.roughness = s.bezelRoughness;
+      matBezel.metalness = s.bezelMetalness; matBezel.needsUpdate = true;
+      opRing.material.color.copy(s.opRingColor); opRing.material.opacity = s.opRingOpacity;
+      s.consMats.forEach(({ mat, color, emissive, map, opacity, transparent, roughness, metalness }) => {
+        if (mat.color && color) mat.color.copy(color);
+        if (mat.emissive && emissive) mat.emissive.copy(emissive);
+        if (map !== undefined) mat.map = map;
+        mat.opacity = opacity; mat.transparent = transparent;
+        if (roughness !== undefined) mat.roughness = roughness;
+        if (metalness !== undefined) mat.metalness = metalness;
+        mat.needsUpdate = true;
+      });
+      // Recreate grid to restore vertex colors
+      scene.remove(grid);
+      grid = new THREE.GridHelper(50, Math.round(50 / gridCellSize), 0x0d2035, 0x0d2035);
+      grid.position.y = 0.001;
+      scene.add(grid);
+      // Rebuild arc objects and monitor materials
+      refresh();
+      document.body.classList.remove('top-view');
+    }
+
     window.setCam = function (mode) {
+      if (topActive) exitTopView();
       camMode = mode;
       document.getElementById('btn-orb').classList.toggle('active', mode === 'orbit');
       document.getElementById('btn-fp').classList.toggle('active', mode === 'fp');
       document.getElementById('btn-walk').classList.toggle('active', mode === 'walk');
+      document.getElementById('btn-top').classList.toggle('active', mode === 'top');
+
+      if (mode === 'top') {
+        enterTopView();
+        document.getElementById('cam-hint').textContent =
+          'Top-down orthographic view · print-ready';
+        return;
+      }
 
       // Always restore default FOV when switching modes
       camera.fov = 60;
@@ -1928,7 +2096,7 @@
       checkCollisions();
     }
 
-    function refresh() { buildLayout(getN(), getR(), getElev()); updateConsoleGroupZ(); updateCostLabel(); }
+    function refresh() { buildLayout(getN(), getR(), getElev()); updateConsoleGroupZ(); updateCostLabel(); if (topActive) { applyTopViewToSceneObjects(); fitTopCam(); } }
 
     document.querySelectorAll('input[name="cnt"]').forEach(r => r.addEventListener('change', refresh));
 
@@ -2051,6 +2219,7 @@
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
       labelRenderer.setSize(w, h);
+      if (topActive) fitTopCam();
     }
     window.addEventListener('resize', resize);
     resize();
@@ -2068,22 +2237,25 @@
       animateScreens(ts / 1000);
       if (camMode === 'orbit') orbit.update();
       if (camMode === 'walk') tickWalk(dt);
-      renderer.render(scene, camera);
-      labelRenderer.render(scene, camera);
+      const activeCam = topActive ? topCam : camera;
+      renderer.render(scene, activeCam);
+      labelRenderer.render(scene, activeCam);
 
-      // Update camera overlay
-      const p = camera.position;
-      const dir = new THREE.Vector3();
-      camera.getWorldDirection(dir);
-      const lookAt = p.clone().addScaledVector(dir, 1);
-      document.getElementById('cam-mode-lbl').textContent =
-        `Mode: ${camMode === 'orbit' ? 'Orbit' : camMode === 'fp' ? 'First-Person' : 'Walk'}`;
-      document.getElementById('cam-pos-lbl').textContent =
-        `Pos  X ${(p.x * 100).toFixed(1)} cm  Y ${(p.y * 100).toFixed(1)} cm  Z ${(p.z * 100).toFixed(1)} cm`;
-      document.getElementById('cam-look-lbl').textContent =
-        `Look X ${(lookAt.x * 100).toFixed(1)} cm  Y ${(lookAt.y * 100).toFixed(1)} cm  Z ${(lookAt.z * 100).toFixed(1)} cm`;
-      document.getElementById('cam-fov-lbl').textContent =
-        `FOV ${camera.fov.toFixed(0)}°`;
+      // Update camera overlay (skip when top view hides it)
+      if (!topActive) {
+        const p = camera.position;
+        const dir = new THREE.Vector3();
+        camera.getWorldDirection(dir);
+        const lookAt = p.clone().addScaledVector(dir, 1);
+        document.getElementById('cam-mode-lbl').textContent =
+          `Mode: ${camMode === 'orbit' ? 'Orbit' : camMode === 'fp' ? 'First-Person' : 'Walk'}`;
+        document.getElementById('cam-pos-lbl').textContent =
+          `Pos  X ${(p.x * 100).toFixed(1)} cm  Y ${(p.y * 100).toFixed(1)} cm  Z ${(p.z * 100).toFixed(1)} cm`;
+        document.getElementById('cam-look-lbl').textContent =
+          `Look X ${(lookAt.x * 100).toFixed(1)} cm  Y ${(lookAt.y * 100).toFixed(1)} cm  Z ${(lookAt.z * 100).toFixed(1)} cm`;
+        document.getElementById('cam-fov-lbl').textContent =
+          `FOV ${camera.fov.toFixed(0)}°`;
+      }
     })(0);
   </script>
 </body>
