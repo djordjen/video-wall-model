@@ -228,7 +228,7 @@
       flex: 1;
       -webkit-appearance: none;
       height: 3px;
-      background: #1e3a5a;
+      background: #0e1e2e;
       border-radius: 2px;
       outline: none;
     }
@@ -237,7 +237,7 @@
       -webkit-appearance: none;
       width: 15px;
       height: 15px;
-      background: #3a8acd;
+      background: #1e5080;
       border-radius: 50%;
       cursor: pointer;
     }
@@ -383,7 +383,7 @@
       top: 12px;
       right: 14px;
       font-size: 10px;
-      color: #2e4e6e;
+      color: #8a9aaa;
       text-align: right;
       line-height: 1.8;
       pointer-events: none;
@@ -589,6 +589,16 @@
       line-height: 1.8;
       pointer-events: none;
       letter-spacing: 0.3px;
+    }
+
+    #cost-comment {
+      display: block;
+      font-size: 10px;
+      font-weight: 400;
+      color: #8a9aaa;
+      letter-spacing: 0.2px;
+      line-height: 1.5;
+      margin-top: 2px;
     }
 
     /* Dimension line labels (CSS2D) */
@@ -871,6 +881,7 @@
   </div>
     <div id="overlay-cost">
       <span id="cost-lbl">TOTAL Cost: —</span>
+      <span id="cost-comment"></span>
     </div>
     <div id="overlay-cam">
       CAMERA<br>
@@ -1980,6 +1991,7 @@
         linkEl.textContent = '—';
       }
       document.getElementById('overlay-model').textContent = m.Model + ' · ' + m.Size;
+      document.getElementById('cost-comment').textContent = m.Comment || '';
       currentMonitorPrice = m.Price;
       refresh();
     }
