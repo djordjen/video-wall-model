@@ -270,6 +270,11 @@
       color: #b8d8f0;
     }
 
+    .iv a {
+      color: inherit;
+      text-decoration: underline;
+    }
+
     .iv.warn {
       color: #e08030;
     }
@@ -823,6 +828,10 @@
       <div class="info-row">
         <span class="il">Bezel</span>
         <span class="iv" id="spec-bezel">—</span>
+      </div>
+      <div class="info-row">
+        <span class="il">Link</span>
+        <span class="iv" id="spec-link">—</span>
       </div>
     </div>
 
@@ -1964,6 +1973,12 @@
       document.getElementById('spec-height').textContent = m.Height + ' mm';
       document.getElementById('spec-depth').textContent = m.Depth + ' mm';
       document.getElementById('spec-bezel').textContent = m.Bezel + ' mm';
+      const linkEl = document.getElementById('spec-link');
+      if (m.Link) {
+        linkEl.innerHTML = '<a href="' + m.Link + '" target="_blank" rel="noopener noreferrer">URL</a>';
+      } else {
+        linkEl.textContent = '—';
+      }
       document.getElementById('overlay-model').textContent = m.Model + ' · ' + m.Size;
       currentMonitorPrice = m.Price;
       refresh();
