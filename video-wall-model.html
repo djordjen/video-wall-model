@@ -553,6 +553,7 @@
     <div class="cam-row">
       <div class="cam-btn active" id="btn-orb" onclick="setCam('orbit')">🔄 Orbit</div>
       <div class="cam-btn" id="btn-fp" onclick="setCam('fp')">👁 First Person</div>
+      <div class="cam-btn" id="btn-walk" onclick="setCam('walk')">🚶 Walk</div>
     </div>
     <div class="hint" id="cam-hint">Left-drag to orbit &nbsp;·&nbsp; Scroll to zoom &nbsp;·&nbsp; Right-drag to pan
     </div>
@@ -1316,15 +1317,46 @@
     let fpYaw = 0;
     let fpDrag = false, fpLastX = 0;
 
+    /* ── Walk mode state ─────────────────────────────────────────────────────── */
+    const walkPos   = new THREE.Vector3(0, EYE_Y, 0);
+    let walkYaw     = 0;      // horizontal look angle (rad)
+    let walkPitch   = 0;      // vertical look angle (rad)
+    let walkFov     = 60;     // current field of view
+    let walkDrag    = false, walkLastX = 0, walkLastY = 0;
+    const walkKeys  = {};     // currently pressed key codes
+
     function updateFP() {
       camera.position.set(0, EYE_Y, 0);
       camera.lookAt(Math.sin(fpYaw), EYE_Y, -Math.cos(fpYaw));
     }
 
+    function updateWalk() {
+      camera.position.copy(walkPos);
+      const cosP = Math.cos(walkPitch);
+      camera.lookAt(
+        walkPos.x + Math.sin(walkYaw) * cosP,
+        walkPos.y + Math.sin(walkPitch),
+        walkPos.z - Math.cos(walkYaw) * cosP
+      );
+    }
+
+    function tickWalk(dt) {
+      const spd   = 2.5; // m/s base movement speed
+      const fwd   = new THREE.Vector3( Math.sin(walkYaw),  0, -Math.cos(walkYaw));
+      const right = new THREE.Vector3( Math.cos(walkYaw),  0,  Math.sin(walkYaw));
+      if (walkKeys['KeyW']  || walkKeys['ArrowUp'])    walkPos.addScaledVector(fwd,    spd * dt);
+      if (walkKeys['KeyS']  || walkKeys['ArrowDown'])  walkPos.addScaledVector(fwd,   -spd * dt);
+      if (walkKeys['KeyA']  || walkKeys['ArrowLeft'])  walkPos.addScaledVector(right, -spd * dt);
+      if (walkKeys['KeyD']  || walkKeys['ArrowRight']) walkPos.addScaledVector(right,  spd * dt);
+      walkPos.y = EYE_Y; // keep feet on the ground
+      updateWalk();
+    }
+
     renderer.domElement.addEventListener('mousedown', e => {
-      if (camMode === 'fp') { fpDrag = true; fpLastX = e.clientX; }
+      if (camMode === 'fp')   { fpDrag   = true; fpLastX   = e.clientX; }
+      if (camMode === 'walk') { walkDrag = true; walkLastX = e.clientX; walkLastY = e.clientY; }
     });
-    window.addEventListener('mouseup', () => { fpDrag = false; });
+    window.addEventListener('mouseup', () => { fpDrag = false; walkDrag = false; });
     window.addEventListener('mousemove', e => {
       if (fpDrag && camMode === 'fp') {
         fpYaw -= (e.clientX - fpLastX) * 0.004;
@@ -1332,7 +1364,31 @@
         fpLastX = e.clientX;
         updateFP();
       }
+      if (walkDrag && camMode === 'walk') {
+        walkYaw   -= (e.clientX - walkLastX) * 0.003;
+        walkPitch += (e.clientY - walkLastY) * 0.003;
+        walkPitch  = Math.max(-Math.PI * 0.44, Math.min(Math.PI * 0.44, walkPitch));
+        walkLastX  = e.clientX; walkLastY = e.clientY;
+        updateWalk();
+      }
     });
+
+    /* Scroll-wheel zoom in Walk mode (adjusts FOV) */
+    renderer.domElement.addEventListener('wheel', e => {
+      if (camMode !== 'walk') return;
+      walkFov = Math.max(20, Math.min(100, walkFov + e.deltaY * 0.05));
+      camera.fov = walkFov;
+      camera.updateProjectionMatrix();
+    }, { passive: true });
+
+    /* WASD keyboard movement */
+    window.addEventListener('keydown', e => {
+      if (camMode !== 'walk') return;
+      walkKeys[e.code] = true;
+      if (['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))
+        e.preventDefault();
+    });
+    window.addEventListener('keyup', e => { walkKeys[e.code] = false; });
 
     /* touch support for FP mode */
     renderer.domElement.addEventListener('touchstart', e => {
@@ -1350,8 +1406,13 @@
 
     window.setCam = function (mode) {
       camMode = mode;
-      document.getElementById('btn-orb').classList.toggle('active', mode === 'orbit');
-      document.getElementById('btn-fp').classList.toggle('active', mode === 'fp');
+      document.getElementById('btn-orb').classList.toggle('active',  mode === 'orbit');
+      document.getElementById('btn-fp').classList.toggle('active',   mode === 'fp');
+      document.getElementById('btn-walk').classList.toggle('active', mode === 'walk');
+
+      // Always restore default FOV when switching modes
+      camera.fov = 60;
+      camera.updateProjectionMatrix();
 
       if (mode === 'orbit') {
         orbit.enabled = true;
@@ -1359,12 +1420,19 @@
         orbit.target.set(-1.187, 2.164, 0.907);
         document.getElementById('cam-hint').textContent =
           'Left-drag to orbit · Scroll to zoom · Right-drag to pan';
-      } else {
+      } else if (mode === 'fp') {
         orbit.enabled = false;
         fpYaw = 0;
         updateFP();
         document.getElementById('cam-hint').textContent =
           'Left-drag (or touch-drag) to look left/right';
+      } else { // walk
+        orbit.enabled = false;
+        walkPos.set(0, EYE_Y, 0);
+        walkYaw = 0; walkPitch = 0; walkFov = 60;
+        updateWalk();
+        document.getElementById('cam-hint').textContent =
+          'WASD to move · Left-drag to look · Scroll to zoom';
       }
     };
 
@@ -1538,10 +1606,14 @@
     ───────────────────────────────────────────────────────────────────────────── */
     refresh();
 
+    let lastTs = 0;
     (function animate(ts) {
+      const dt = Math.min((ts - lastTs) / 1000, 0.05); // cap at 50 ms to avoid jumps
+      lastTs = ts;
       requestAnimationFrame(animate);
       animateScreens(ts / 1000);
       if (camMode === 'orbit') orbit.update();
+      if (camMode === 'walk')  tickWalk(dt);
       renderer.render(scene, camera);
       labelRenderer.render(scene, camera);
 
@@ -1551,13 +1623,13 @@
       camera.getWorldDirection(dir);
       const lookAt = p.clone().addScaledVector(dir, 1);
       document.getElementById('cam-mode-lbl').textContent =
-        `Mode: ${camMode === 'orbit' ? 'Orbit' : 'First-Person'}`;
+        `Mode: ${ camMode === 'orbit' ? 'Orbit' : camMode === 'fp' ? 'First-Person' : 'Walk' }`;
       document.getElementById('cam-pos-lbl').textContent =
         `Pos  X ${(p.x * 100).toFixed(1)} cm  Y ${(p.y * 100).toFixed(1)} cm  Z ${(p.z * 100).toFixed(1)} cm`;
       document.getElementById('cam-look-lbl').textContent =
         `Look X ${(lookAt.x * 100).toFixed(1)} cm  Y ${(lookAt.y * 100).toFixed(1)} cm  Z ${(lookAt.z * 100).toFixed(1)} cm`;
       document.getElementById('cam-fov-lbl').textContent =
-        `FOV ${camera.fov}°`;
+        `FOV ${camera.fov.toFixed(0)}°`;
     })(0);
   </script>
 </body>
