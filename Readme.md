@@ -1,0 +1,1 @@
+Resume this session with copilot --resume=cac07450-08f7-4d4d-a1a8-3fe065af3609
