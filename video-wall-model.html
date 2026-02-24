@@ -455,6 +455,14 @@
     </div>
 
     <div class="field">
+      <div class="field-label">Monitor Orientation</div>
+      <div class="radio-row">
+        <div class="rb"><input type="radio" name="orient" id="o-portrait" value="portrait" checked><label for="o-portrait">↕ Portrait</label></div>
+        <div class="rb"><input type="radio" name="orient" id="o-landscape" value="landscape"><label for="o-landscape">↔ Landscape</label></div>
+      </div>
+    </div>
+
+    <div class="field">
       <div class="field-label">Radius to Back of Monitors</div>
       <div class="radius-row">
         <input type="number" id="r-num" value="215" min="80" max="800" step="1" />
@@ -554,7 +562,7 @@
     <div class="spec-table">
       <div>Model &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span>Sharp PN-UN553S</span></div>
       <div>Size &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span>55″ diagonal</span></div>
-      <div>Orientation <span>Portrait</span></div>
+      <div>Orientation <span id="spec-orient">Portrait</span></div>
       <div>Width &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span>681.3 mm</span></div>
       <div>Height &nbsp;&nbsp;&nbsp;&nbsp; <span>1 210.5 mm</span></div>
       <div>Depth &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span>103 mm</span></div>
@@ -567,7 +575,7 @@
     <button id="panel-toggle" onclick="togglePanel()" title="Toggle panel">‹</button>
     <canvas id="c"></canvas>
     <div id="overlay">
-      Sharp PN-UN553S · 55″ Portrait<br>
+      Sharp PN-UN553S · 55″ <span id="overlay-orient">Portrait</span><br>
       Monitors face inward · Radius to back face
     </div>
     <div id="overlay-bottom">
@@ -605,9 +613,13 @@
     const W = 0.6813;   // portrait width
     const H = 1.2105;   // portrait height
     const D = 0.103;    // depth
-    const BZ = 0.009;    // bezel inset
+    const BZ = 0.001;    // bezel inset (~1 mm per side → 2 mm total junction)
     const DEFAULT_CENTER_Y = 1.10; // used only for initial camera / orbit target
     const EYE_Y = 1.65; // operator eye height
+
+    /* Orientation-dependent effective dimensions (swapped for landscape) */
+    let mW = W;   // effective monitor width
+    let mH = H;   // effective monitor height
 
     /* ─────────────────────────────────────────────────────────────────────────────
        SCENE / RENDERER / CAMERA
@@ -813,10 +825,10 @@
     /* ─────────────────────────────────────────────────────────────────────────────
        ANIMATED SCREEN SCENE  (daytime sea — redrawn every frame)
     ───────────────────────────────────────────────────────────────────────────── */
-    const SCR_CW = 512;
-    const SCR_CH = 1024;
+    let SCR_CW = 512;
+    let SCR_CH = 1024;
     const SUN_AZ = Math.PI / 8;                      // ≈ 22.5° to starboard
-    const HORIZ_Y = Math.round(SCR_CH * 0.50);        // horizon exactly at screen centre
+    let HORIZ_Y = Math.round(SCR_CH * 0.50);        // horizon exactly at screen centre
 
     let monitorCanvases = [];
     let monitorTextures = [];
@@ -1014,13 +1026,13 @@
       const g = new THREE.Group();
 
       /* body (bezel) */
-      const body = new THREE.Mesh(new THREE.BoxGeometry(W, H, D), matBezel);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(mW, mH, D), matBezel);
       body.castShadow = true; body.receiveShadow = true;
       g.add(body);
 
       /* per-monitor animated canvas + texture */
-      const scrW = W - BZ * 2;
-      const scrH = H - BZ * 2;
+      const scrW = mW - BZ * 2;
+      const scrH = mH - BZ * 2;
       const cv = document.createElement('canvas');
       cv.width = SCR_CW; cv.height = SCR_CH;
       const ctx = cv.getContext('2d');
@@ -1038,7 +1050,7 @@
         color: 0x1a5080, transparent: true, opacity: 0.05,
         blending: THREE.AdditiveBlending, depthWrite: false,
       });
-      const glow = new THREE.Mesh(new THREE.PlaneGeometry(scrW + 0.03, scrH + 0.03), glowMat);
+      const glow = new THREE.Mesh(new THREE.PlaneGeometry(scrW + 0.008, scrH + 0.008), glowMat);
       glow.position.z = D / 2 + 0.002;
       g.add(glow);
 
@@ -1050,7 +1062,7 @@
       aDiv.className = 'angle-label';
       aDiv.textContent = txt;
       const aLbl = new CSS2DObject(aDiv);
-      aLbl.position.set(0, -(H / 2 + 0.07), 0);
+      aLbl.position.set(0, -(mH / 2 + 0.07), 0);
       g.add(aLbl);
 
       return g;
@@ -1103,7 +1115,7 @@
       const FWD = new THREE.Vector3(0, 0, 1);
 
       /* ── WIDTH (chord from leftmost to rightmost front edge) ─────────── */
-      const halfChord = R_front * Math.sin(θ_outer) + Math.cos(θ_outer) * W / 2;
+      const halfChord = R_front * Math.sin(θ_outer) + Math.cos(θ_outer) * mW / 2;
       const wL = new THREE.Vector3(-halfChord, DY, -R_front);
       const wR = new THREE.Vector3(halfChord, DY, -R_front);
       dimLine(wL, wR, dimSolidMat);
@@ -1126,10 +1138,10 @@
       }
 
       /* ── HEIGHT (elevation + monitor height) ─────────────────────────── */
-      const totalH = elev_m + H;
+      const totalH = elev_m + mH;
       const hx = halfChord + (sag > 0.005 ? 0.76 : 0.38);
       const hz = -R_ctr * Math.cos(θ_outer);
-      const monRightX = R_ctr * Math.sin(θ_outer) + Math.cos(θ_outer) * W / 2;
+      const monRightX = R_ctr * Math.sin(θ_outer) + Math.cos(θ_outer) * mW / 2;
 
       dimLine(new THREE.Vector3(hx, 0, hz), new THREE.Vector3(hx, totalH, hz), dimSolidMat);
       dimTick(new THREE.Vector3(hx, 0, hz), FWD, 0.08);
@@ -1142,7 +1154,7 @@
       if (elev_m > 0.015) {
         dimLabel(new THREE.Vector3(hx + 0.10, elev_m / 2, hz), `elev  ${fmtCm(elev_m)}`);
       }
-      dimLabel(new THREE.Vector3(hx + 0.10, elev_m + H / 2, hz), `H  ${fmtCm(H)}`);
+      dimLabel(new THREE.Vector3(hx + 0.10, elev_m + mH / 2, hz), `H  ${fmtCm(mH)}`);
       dimLabel(new THREE.Vector3(hx + 0.10, totalH + 0.14, hz), `TOT  ${fmtCm(totalH)}`);
     }
 
@@ -1173,10 +1185,10 @@
 
       const R_ctr = R_back_m - D / 2;  // radius to monitor centre
       const R_front = R_back_m - D;      // radius to screen face
-      const centerY = elev_m + H / 2;    // monitor centre height from floor
+      const centerY = elev_m + mH / 2;    // monitor centre height from floor
 
-      /* angular step: chord (monitor width) = 2·R_ctr·sin(θ/2) */
-      const thetaStep = 2 * Math.asin(Math.min(W / (2 * R_ctr), 1.0));
+      /* angular step: monitors touch at front face — chord at R_front = mW */
+      const thetaStep = 2 * Math.atan(mW / (2 * R_front));
       const totalArc = N * thetaStep;
 
       /* place monitors */
@@ -1259,13 +1271,13 @@
       const vd = (R_front * 100).toFixed(0);
       const al = (R_front * totalArc * 100).toFixed(0);
 
-      /* minimum radius for 180° */
-      const R_ctr_min = W / (2 * Math.sin(Math.PI / (2 * N)));
-      const R_back_min = (R_ctr_min + D / 2) * 100;
+      /* minimum radius for 180° (front-face formula) */
+      const R_front_min = mW / (2 * Math.tan(Math.PI / (2 * N)));
+      const R_back_min = (R_front_min + D) * 100;
 
       /* dimension values */
       const θ_outer = ((N - 1) / 2) * thetaStep;
-      const halfChord = R_front * Math.sin(θ_outer) + Math.cos(θ_outer) * W / 2;
+      const halfChord = R_front * Math.sin(θ_outer) + Math.cos(θ_outer) * mW / 2;
       const sag = R_front * (1 - Math.cos(totalArc / 2));
 
       document.getElementById('i-arc').textContent = totalDeg + '°';
@@ -1275,8 +1287,8 @@
       document.getElementById('i-mr').textContent = R_back_min.toFixed(0) + ' cm';
       document.getElementById('i-tw').textContent = fmtCm(halfChord * 2);
       document.getElementById('i-sag').textContent = fmtCm(sag);
-      document.getElementById('i-mh').textContent = fmtCm(H);
-      document.getElementById('i-th').textContent = fmtCm(elev_m + H);
+      document.getElementById('i-mh').textContent = fmtCm(mH);
+      document.getElementById('i-th').textContent = fmtCm(elev_m + mH);
 
       const over180 = totalArc > Math.PI;
       document.getElementById('i-arc').classList.toggle('warn', over180);
@@ -1425,10 +1437,9 @@
 
       // X position: left of the layout arc (same approach as sagitta line)
       const N     = getN();
-      const R_ctr = R_back - D / 2;
-      const thetaStep = 2 * Math.asin(Math.min(W / (2 * R_ctr), 1.0));
+      const thetaStep = 2 * Math.atan(mW / (2 * R_front));
       const thetaOuter = ((N - 1) / 2) * thetaStep;
-      const halfChord = R_front * Math.sin(thetaOuter) + Math.cos(thetaOuter) * W / 2;
+      const halfChord = R_front * Math.sin(thetaOuter) + Math.cos(thetaOuter) * mW / 2;
       const dx  = -(halfChord + 0.45); // 45 cm left of the arc left edge
       const DY  = 0.006;
       const TK  = 0.10; // tick half-length in X
@@ -1480,6 +1491,19 @@
     function refresh() { buildLayout(getN(), getR(), getElev()); updateConsoleGroupZ(); }
 
     document.querySelectorAll('input[name="cnt"]').forEach(r => r.addEventListener('change', refresh));
+
+    document.querySelectorAll('input[name="orient"]').forEach(r => r.addEventListener('change', () => {
+      const landscape = document.getElementById('o-landscape').checked;
+      mW = landscape ? H : W;
+      mH = landscape ? W : H;
+      SCR_CW = landscape ? 1024 : 512;
+      SCR_CH = landscape ? 512  : 1024;
+      HORIZ_Y = Math.round(SCR_CH * 0.50);
+      const label = landscape ? 'Landscape' : 'Portrait';
+      document.getElementById('spec-orient').textContent = label;
+      document.getElementById('overlay-orient').textContent = label;
+      refresh();
+    }));
 
     const rNum = document.getElementById('r-num');
     const rRng = document.getElementById('r-rng');
