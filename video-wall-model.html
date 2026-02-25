@@ -476,7 +476,9 @@
       justify-content: center;
     }
 
-    #share-backdrop.open { display: flex; }
+    #share-backdrop.open {
+      display: flex;
+    }
 
     #share-dialog {
       background: #0d1826;
@@ -524,7 +526,10 @@
       height: 52px;
     }
 
-    #share-url:focus { outline: none; border-color: #2a5a8a; }
+    #share-url:focus {
+      outline: none;
+      border-color: #2a5a8a;
+    }
 
     .share-btns {
       display: flex;
@@ -547,7 +552,9 @@
       color: #6ac4f4;
     }
 
-    #share-copy-btn:hover { background: #1a3a5a; }
+    #share-copy-btn:hover {
+      background: #1a3a5a;
+    }
 
     #share-close-btn {
       background: #111e2e;
@@ -555,7 +562,9 @@
       color: #4a6a8a;
     }
 
-    #share-close-btn:hover { color: #8ab8d8; }
+    #share-close-btn:hover {
+      color: #8ab8d8;
+    }
 
     #overlay-cam {
       position: absolute;
@@ -669,20 +678,77 @@
     }
 
     /* ── Top-view print-ready overrides ──────────────────────────────────────── */
-    body.top-view #overlay            { color: #333; }
-    body.top-view #overlay-bottom     { color: #555; }
-    body.top-view #cost-lbl           { color: #111 !important; }
-    body.top-view #cost-comment       { color: #444 !important; }
-    body.top-view #overlay-cam        { display: none; }
-    body.top-view #grid-size-label    { color: #333; }
-    body.top-view .grid-ctrl-btn      { background: #e8e8e8; border-color: #aaa; color: #333; }
-    body.top-view .grid-ctrl-btn:hover{ border-color: #555; color: #000; }
-    body.top-view #share-btn          { background: #e8e8e8; border-color: #aaa; color: #333; }
-    body.top-view #share-btn:hover    { border-color: #555; color: #000; }
-    body.top-view .dim-label          { background: rgba(255,255,255,0.92); border-color: rgba(0,0,0,0.4); color: #111; text-shadow: none; }
-    body.top-view .angle-label        { color: #333; text-shadow: none; }
-    body.top-view .dist-label         { background: rgba(255,255,255,0.92); border-color: rgba(0,0,0,0.4); color: #111; text-shadow: none; }
-    body.top-view .depth-label        { background: rgba(255,255,255,0.92); border-color: rgba(0,0,0,0.4); color: #111; text-shadow: none; }
+    body.top-view #overlay {
+      color: #333;
+    }
+
+    body.top-view #overlay-bottom {
+      color: #555;
+    }
+
+    body.top-view #cost-lbl {
+      color: #111 !important;
+    }
+
+    body.top-view #cost-comment {
+      color: #444 !important;
+    }
+
+    body.top-view #overlay-cam {
+      display: none;
+    }
+
+    body.top-view #grid-size-label {
+      color: #333;
+    }
+
+    body.top-view .grid-ctrl-btn {
+      background: #e8e8e8;
+      border-color: #aaa;
+      color: #333;
+    }
+
+    body.top-view .grid-ctrl-btn:hover {
+      border-color: #555;
+      color: #000;
+    }
+
+    body.top-view #share-btn {
+      background: #e8e8e8;
+      border-color: #aaa;
+      color: #333;
+    }
+
+    body.top-view #share-btn:hover {
+      border-color: #555;
+      color: #000;
+    }
+
+    body.top-view .dim-label {
+      background: rgba(255, 255, 255, 0.92);
+      border-color: rgba(0, 0, 0, 0.4);
+      color: #111;
+      text-shadow: none;
+    }
+
+    body.top-view .angle-label {
+      color: #333;
+      text-shadow: none;
+    }
+
+    body.top-view .dist-label {
+      background: rgba(255, 255, 255, 0.92);
+      border-color: rgba(0, 0, 0, 0.4);
+      color: #111;
+      text-shadow: none;
+    }
+
+    body.top-view .depth-label {
+      background: rgba(255, 255, 255, 0.92);
+      border-color: rgba(0, 0, 0, 0.4);
+      color: #111;
+      text-shadow: none;
+    }
   </style>
 </head>
 
@@ -752,63 +818,65 @@
       ⚠ Consoles intersect with monitors!
     </div>
 
-    <div class="section-title collapsible" onclick="toggleSection(this)">Arc Information <span class="section-chevron">▾</span></div>
+    <div class="section-title collapsible" onclick="toggleSection(this)">Arc Information <span
+        class="section-chevron">▾</span></div>
 
     <div class="collapsible-body">
-    <div class="info-box">
-      <div class="info-row">
-        <span class="il">Total Arc Span</span>
-        <span class="iv" id="i-arc">—</span>
+      <div class="info-box">
+        <div class="info-row">
+          <span class="il">Total Arc Span</span>
+          <span class="iv" id="i-arc">—</span>
+        </div>
+        <div class="info-row">
+          <span class="il">Angle per Monitor</span>
+          <span class="iv" id="i-per">—</span>
+        </div>
+        <div class="info-row">
+          <span class="il">Viewing Dist. (front face)</span>
+          <span class="iv" id="i-vd">—</span>
+        </div>
+        <div class="info-row">
+          <span class="il">Arc Length (front face)</span>
+          <span class="iv" id="i-al">—</span>
+        </div>
+        <div class="info-row">
+          <span class="il">Min. Radius for 180°</span>
+          <span class="iv" id="i-mr">—</span>
+        </div>
       </div>
-      <div class="info-row">
-        <span class="il">Angle per Monitor</span>
-        <span class="iv" id="i-per">—</span>
-      </div>
-      <div class="info-row">
-        <span class="il">Viewing Dist. (front face)</span>
-        <span class="iv" id="i-vd">—</span>
-      </div>
-      <div class="info-row">
-        <span class="il">Arc Length (front face)</span>
-        <span class="iv" id="i-al">—</span>
-      </div>
-      <div class="info-row">
-        <span class="il">Min. Radius for 180°</span>
-        <span class="iv" id="i-mr">—</span>
+
+      <div class="warning-box" id="warn-box" style="display:none !important">
+        ⚠ Arc exceeds 180°. Increase radius or reduce monitor count.
+        Minimum radius for current count is shown above.
       </div>
     </div>
 
-    <div class="warning-box" id="warn-box" style="display:none !important">
-      ⚠ Arc exceeds 180°. Increase radius or reduce monitor count.
-      Minimum radius for current count is shown above.
-    </div>
-    </div>
-
-    <div class="section-title collapsible" onclick="toggleSection(this)">Dimensions <span class="section-chevron">▾</span></div>
+    <div class="section-title collapsible" onclick="toggleSection(this)">Dimensions <span
+        class="section-chevron">▾</span></div>
 
     <div class="collapsible-body">
-    <div class="info-box">
-      <div class="info-row">
-        <span class="il">Chord Width (W)</span>
-        <span class="iv" id="i-tw">—</span>
+      <div class="info-box">
+        <div class="info-row">
+          <span class="il">Chord Width (W)</span>
+          <span class="iv" id="i-tw">—</span>
+        </div>
+        <div class="info-row">
+          <span class="il">Arc Depth / Sagitta (D)</span>
+          <span class="iv" id="i-sag">—</span>
+        </div>
+        <div class="info-row">
+          <span class="il">Monitor Height (H)</span>
+          <span class="iv" id="i-mh">—</span>
+        </div>
+        <div class="info-row">
+          <span class="il">Total Height (elev + H)</span>
+          <span class="iv" id="i-th">—</span>
+        </div>
+        <div class="info-row">
+          <span class="il">Layout Depth (console → monitor)</span>
+          <span class="iv" id="i-layout-depth">—</span>
+        </div>
       </div>
-      <div class="info-row">
-        <span class="il">Arc Depth / Sagitta (D)</span>
-        <span class="iv" id="i-sag">—</span>
-      </div>
-      <div class="info-row">
-        <span class="il">Monitor Height (H)</span>
-        <span class="iv" id="i-mh">—</span>
-      </div>
-      <div class="info-row">
-        <span class="il">Total Height (elev + H)</span>
-        <span class="iv" id="i-th">—</span>
-      </div>
-      <div class="info-row">
-        <span class="il">Layout Depth (console → monitor)</span>
-        <span class="iv" id="i-layout-depth">—</span>
-      </div>
-    </div>
     </div>
 
     <div class="section-title">Camera</div>
@@ -862,6 +930,100 @@
       </div>
     </div>
 
+    <div class="section-title collapsible" onclick="toggleSection(this)">Environment <span
+        class="section-chevron">▾</span></div>
+
+    <div class="collapsible-body">
+
+      <div class="section-title"
+        style="font-size:9px;border:none;padding-bottom:2px;margin-bottom:1px;letter-spacing:0.8px;">Sky</div>
+      <div class="field">
+        <div class="field-label">Sun Elevation</div>
+        <div class="radius-row">
+          <input type="number" id="env-elevation" value="40" min="0" max="90" step="0.5" style="width:62px" />
+          <span class="unit">°</span>
+          <input type="range" id="env-elevation-rng" value="40" min="0" max="90" step="0.5" />
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label">Sun Azimuth</div>
+        <div class="radius-row">
+          <input type="number" id="env-azimuth" value="180" min="-180" max="180" step="1" style="width:62px" />
+          <span class="unit">°</span>
+          <input type="range" id="env-azimuth-rng" value="180" min="-180" max="180" step="1" />
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label">Exposure</div>
+        <div class="radius-row">
+          <input type="number" id="env-exposure" value="0.14" min="0" max="1" step="0.01" style="width:62px" />
+          <input type="range" id="env-exposure-rng" value="0.14" min="0" max="1" step="0.01" />
+        </div>
+      </div>
+
+      <div class="section-title"
+        style="font-size:9px;border:none;padding-bottom:2px;margin-top:8px;margin-bottom:1px;letter-spacing:0.8px;">
+        Water</div>
+      <div class="field">
+        <div class="field-label">Distortion Scale</div>
+        <div class="radius-row">
+          <input type="number" id="env-distortion" value="3.7" min="0" max="8" step="0.1" style="width:62px" />
+          <input type="range" id="env-distortion-rng" value="3.7" min="0" max="8" step="0.1" />
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label">Wave Size</div>
+        <div class="radius-row">
+          <input type="number" id="env-wavesize" value="1.0" min="0.1" max="10" step="0.1" style="width:62px" />
+          <input type="range" id="env-wavesize-rng" value="1.0" min="0.1" max="10" step="0.1" />
+        </div>
+      </div>
+
+      <div class="section-title"
+        style="font-size:9px;border:none;padding-bottom:2px;margin-top:8px;margin-bottom:1px;letter-spacing:0.8px;">
+        Bloom</div>
+      <div class="field">
+        <div class="field-label">Strength</div>
+        <div class="radius-row">
+          <input type="number" id="env-bloom-strength" value="0.00" min="0" max="1" step="0.01" style="width:62px" />
+          <input type="range" id="env-bloom-strength-rng" value="0.00" min="0" max="1" step="0.01" />
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label">Radius</div>
+        <div class="radius-row">
+          <input type="number" id="env-bloom-radius" value="0.00" min="0" max="1" step="0.01" style="width:62px" />
+          <input type="range" id="env-bloom-radius-rng" value="0.00" min="0" max="1" step="0.01" />
+        </div>
+      </div>
+
+      <div class="section-title"
+        style="font-size:9px;border:none;padding-bottom:2px;margin-top:8px;margin-bottom:1px;letter-spacing:0.8px;">
+        Clouds</div>
+      <div class="field">
+        <div class="field-label">Coverage</div>
+        <div class="radius-row">
+          <input type="number" id="env-cloud-coverage" value="0.40" min="0" max="1" step="0.01" style="width:62px" />
+          <input type="range" id="env-cloud-coverage-rng" value="0.40" min="0" max="1" step="0.01" />
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label">Density</div>
+        <div class="radius-row">
+          <input type="number" id="env-cloud-density" value="0.88" min="0" max="1" step="0.01" style="width:62px" />
+          <input type="range" id="env-cloud-density-rng" value="0.88" min="0" max="1" step="0.01" />
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label">Elevation</div>
+        <div class="radius-row">
+          <input type="number" id="env-cloud-elevation" value="0.66" min="0" max="1" step="0.01" style="width:62px" />
+          <input type="range" id="env-cloud-elevation-rng" value="0.66" min="0" max="1" step="0.01" />
+        </div>
+      </div>
+
+    </div>
+
   </div>
 
   <!-- ── 3D Viewport ─────────────────────────────────────────────────────────── -->
@@ -884,18 +1046,18 @@
       MOL Training Center (Europe) LLC
     </div>
 
-  <!-- Share dialog (outside viewport so backdrop covers everything) -->
-  <div id="share-backdrop" onclick="closeShareBackdrop(event)">
-    <div id="share-dialog">
-      <h3>🔗 Share Configuration</h3>
-      <div id="share-params"></div>
-      <textarea id="share-url" readonly></textarea>
-      <div class="share-btns">
-        <button id="share-close-btn" onclick="closeShareDialog()">Close</button>
-        <button id="share-copy-btn" onclick="copyShareLink()">Copy Link</button>
+    <!-- Share dialog (outside viewport so backdrop covers everything) -->
+    <div id="share-backdrop" onclick="closeShareBackdrop(event)">
+      <div id="share-dialog">
+        <h3>🔗 Share Configuration</h3>
+        <div id="share-params"></div>
+        <textarea id="share-url" readonly></textarea>
+        <div class="share-btns">
+          <button id="share-close-btn" onclick="closeShareDialog()">Close</button>
+          <button id="share-copy-btn" onclick="copyShareLink()">Copy Link</button>
+        </div>
       </div>
     </div>
-  </div>
     <div id="overlay-cost">
       <span id="cost-lbl">TOTAL Cost: —</span>
       <span id="cost-comment"></span>
@@ -913,8 +1075,8 @@
   <script type="importmap">
 {
   "imports": {
-    "three":          "https://unpkg.com/three@0.160.0/build/three.module.js",
-    "three/addons/":  "https://unpkg.com/three@0.160.0/examples/jsm/"
+    "three":            "./three.module.js",
+    "three/addons/":    "./jsm/"
   }
 }
 </script>
@@ -925,6 +1087,8 @@
     import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
     import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
     import { OBB } from 'three/addons/math/OBB.js';
+    import { Water } from 'three/addons/objects/Water.js';
+    import { Sky } from 'three/addons/objects/Sky.js';
 
     /* ─────────────────────────────────────────────────────────────────────────────
        MONITOR CONSTANTS  (all in metres)
@@ -953,6 +1117,7 @@
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.NoToneMapping;
 
     /* CSS2D label renderer (for dimension line annotations) */
     const labelRenderer = new CSS2DRenderer();
@@ -1145,206 +1310,147 @@
     });
 
     /* ─────────────────────────────────────────────────────────────────────────────
-       ANIMATED SCREEN SCENE  (daytime sea — redrawn every frame)
+       OCEAN SCENE  (rendered to WebGLRenderTarget, displayed on monitor screens)
     ───────────────────────────────────────────────────────────────────────────── */
-    let SCR_CW = 512;
-    let SCR_CH = 1024;
-    const SUN_AZ = Math.PI / 8;                      // ≈ 22.5° to starboard
-    let HORIZ_Y = Math.round(SCR_CH * 0.50);        // horizon exactly at screen centre
+    let monitorCanvases = [];   // kept for layout API compatibility
+    let monitorTextures = [];   // kept for layout API compatibility
 
-    let monitorCanvases = [];
-    let monitorTextures = [];
+    const OCEAN_W = 2048, OCEAN_H = 512;
+    const oceanRTT = new THREE.WebGLRenderTarget(OCEAN_W, OCEAN_H, {
+      type: THREE.HalfFloatType,
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter
+    });
 
-    /* Seed-based pseudo-random for stable cloud positions */
-    function rng(seed) { let x = Math.sin(seed + 1) * 43758.5453; return x - Math.floor(x); }
+    const oceanScene = new THREE.Scene();
+    const oceanCamera = new THREE.PerspectiveCamera(55, OCEAN_W / OCEAN_H, 1, 20000);
+    oceanCamera.position.set(30, 30, 100);
 
-    /* World-space cloud definitions — shared across all monitors.
-       Positions are in radians (panorama spans -π/2 … +π/2 = full 180°). */
-    const N_CLOUDS = 14;
-    const cloudDefs = Array.from({ length: N_CLOUDS }, (_, i) => ({
-      baseAngle: (rng(i * 5 + 0) - 0.5) * Math.PI,       // −π/2 … +π/2
-      yFrac: rng(i * 5 + 1) * 0.52 + 0.04,            // 0=top of sky, 1=horizon
-      rxRad: 0.055 + rng(i * 5 + 2) * 0.13,           // angular half-width (radians)
-      ry: 18 + rng(i * 5 + 3) * 40,              // vertical radius px
-      speed: 0.0018 + rng(i * 5 + 4) * 0.005,         // rad/s leftward drift
-      alpha: 0.28 + rng(i * 5 + 0) * 0.38,
-    }));
+    const oceanSunVec = new THREE.Vector3();
 
-    /* Draw one monitor's animated scene (daytime sea + sky + waves) */
-    function drawMonitorScene(ctx, angleRad, thetaStepRad, time) {
-      const CW = SCR_CW, CH = SCR_CH, HY = HORIZ_Y;
-
-      /* Sun position: high in sky, slightly to starboard */
-      const sx = Math.round(CW * 0.5 + (SUN_AZ - angleRad) / thetaStepRad * CW);
-      const sy = Math.round(HY * 0.28);   // ~14 % down from top
-
-      /* ── SKY ─────────────────────────────────────────────────────────── */
-      const skyG = ctx.createLinearGradient(0, 0, 0, HY);
-      skyG.addColorStop(0.00, '#0b1e38');
-      skyG.addColorStop(0.38, '#1a4a70');
-      skyG.addColorStop(0.72, '#3a7898');
-      skyG.addColorStop(1.00, '#68aac8');
-      ctx.fillStyle = skyG;
-      ctx.fillRect(0, 0, CW, HY);
-
-      /* Sun corona */
-      if (sx > -180 && sx < CW + 180) {
-        const corona = ctx.createRadialGradient(sx, sy, 0, sx, sy, 175);
-        corona.addColorStop(0.00, 'rgba(255,255,230,0.30)');
-        corona.addColorStop(0.28, 'rgba(255,240,170,0.12)');
-        corona.addColorStop(0.65, 'rgba(255,220,120,0.04)');
-        corona.addColorStop(1.00, 'rgba(255,200,80,0)');
-        ctx.fillStyle = corona;
-        ctx.fillRect(0, 0, CW, HY);
-
-        if (sx > -34 && sx < CW + 34) {
-          ctx.fillStyle = '#fff5b0';
-          ctx.beginPath(); ctx.arc(sx, sy, 27, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = 'rgba(255,248,200,0.50)';
-          ctx.beginPath(); ctx.arc(sx, sy, 44, 0, Math.PI * 2); ctx.fill();
-        }
+    /* Water surface */
+    const oceanWater = new Water(
+      new THREE.PlaneGeometry(10000, 10000),
+      {
+        textureWidth: 512,
+        textureHeight: 512,
+        waterNormals: new THREE.TextureLoader().load(
+          'waternormals.jpg',
+          tex => { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; }
+        ),
+        sunDirection: new THREE.Vector3(),
+        sunColor: 0xffffff,
+        waterColor: 0x001e0f,
+        distortionScale: 3.7,
+        fog: false
       }
+    );
+    oceanWater.rotation.x = -Math.PI / 2;
+    oceanScene.add(oceanWater);
 
-      /* ── CLOUDS (world-space — seamless across monitor boundaries) ──── */
-      cloudDefs.forEach((cl, i) => {
-        /* Current world angle, wrapped to −π/2 … +π/2 */
-        const raw = cl.baseAngle - time * cl.speed;
-        const w0 = ((raw + Math.PI / 2) % Math.PI + Math.PI) % Math.PI - Math.PI / 2;
+    // Inject ACES filmic tone-mapping + exposure into Sky and Water shaders.
+    //
+    // WHY this is necessary: Water.js internally renders the scene into an
+    // 8-bit UnsignedByte mirror RTT (512×512). r160 forces NoToneMapping for ALL
+    // non-canvas renders, so tonemapping_fragment is a no-op in that context.
+    // Without injection, the Sky writes raw HDR values (>> 1.0) into the 8-bit
+    // mirror RTT, which clips them to white/grey. The Water then blends this grey
+    // mirror as a Fresnel reflection → uniformly grey sea.
+    //
+    // By injecting ACES directly into the shader source (bypassing the
+    // renderer.toneMapping system), every render context gets tone-mapping:
+    //   • Mirror pre-pass  → Sky writes 0–1 ACES values → correct mirror colors
+    //   • oceanRTT pass    → Water/Sky write 0–1 ACES values → screen shader
+    //                        only needs sRGB gamma (no second ACES needed).
+    //
+    // Also suppresses colorspace_fragment (which would add a redundant sRGB
+    // encode inside the RTT, since the screen shader does the final sRGB step).
+    const _acesGLSL = `
+      gl_FragColor.rgb *= oceanTMExposure / 0.6;
+      {
+        // ACESInputMat
+        vec3 _ac = vec3(
+          0.59719*gl_FragColor.r + 0.35458*gl_FragColor.g + 0.04823*gl_FragColor.b,
+          0.07600*gl_FragColor.r + 0.90834*gl_FragColor.g + 0.01566*gl_FragColor.b,
+          0.02840*gl_FragColor.r + 0.13383*gl_FragColor.g + 0.83777*gl_FragColor.b);
+        // RRTAndODTFit
+        vec3 _an = _ac*(_ac + 0.0245786) - 0.000090537;
+        vec3 _ad = _ac*(0.983729*_ac + 0.4329510) + 0.238081;
+        _ac = _an / _ad;
+        // ACESOutputMat + clamp
+        gl_FragColor.rgb = clamp(vec3(
+           1.60475*_ac.r - 0.53108*_ac.g - 0.07367*_ac.b,
+          -0.10208*_ac.r + 1.10813*_ac.g - 0.00605*_ac.b,
+          -0.00327*_ac.r - 0.07276*_ac.g + 1.07602*_ac.b), 0.0, 1.0);
+      }`;
+    function injectOceanACES(material) {
+      material.onBeforeCompile = function (shader) {
+        shader.uniforms.oceanTMExposure = oceanExposureUniform;
+        shader.fragmentShader = 'uniform float oceanTMExposure;\n' + shader.fragmentShader;
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <tonemapping_fragment>', _acesGLSL);
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <colorspace_fragment>', '/* colorspace: handled by screen shader */');
+      };
+    }
+    injectOceanACES(oceanWater.material);
 
-        /* Draw the cloud at its wrapped position AND at ±π (wrap ghost),
-           so clouds never abruptly vanish at the panorama edges */
-        for (const wangle of [w0, w0 - Math.PI, w0 + Math.PI]) {
-          /* Map world angle → canvas X for this monitor */
-          const cxPx = CW * 0.5 + (wangle - angleRad) / thetaStepRad * CW;
-          const rxPx = cl.rxRad / thetaStepRad * CW;
-
-          if (cxPx + rxPx * 2.2 < 0 || cxPx - rxPx * 2.2 > CW) continue;
-
-          const cyPx = cl.yFrac * HY;
-
-          for (let cp = 0; cp < 3; cp++) {
-            const offX = (cp - 1) * rxPx * 0.48;
-            const offY = cp === 1 ? -cl.ry * 0.30 : 0;
-            const cg = ctx.createRadialGradient(
-              cxPx + offX, cyPx + offY, 0,
-              cxPx + offX, cyPx + offY, rxPx * 0.88
-            );
-            cg.addColorStop(0, `rgba(230,242,252,${cl.alpha})`);
-            cg.addColorStop(0.55, `rgba(210,232,248,${cl.alpha * 0.52})`);
-            cg.addColorStop(1, 'rgba(190,220,245,0)');
-            ctx.fillStyle = cg;
-            ctx.beginPath();
-            ctx.ellipse(cxPx + offX, cyPx + offY, rxPx * 0.92, cl.ry, 0, 0, Math.PI * 2);
-            ctx.fill();
-          }
+    // Water's onBeforeRender calls setRenderTarget(null) after its internal mirror render.
+    // Wrap it to restore our oceanRTT so the Water mesh itself renders into the RTT.
+    {
+      const _waterOnBeforeRender = oceanWater.onBeforeRender.bind(oceanWater);
+      oceanWater.onBeforeRender = function (renderer, scene, camera, geometry, material, group) {
+        _waterOnBeforeRender(renderer, scene, camera, geometry, material, group);
+        // Restore the active RTT that Water reset to null
+        if (renderer.getRenderTarget() === null && scene === oceanScene) {
+          renderer.setRenderTarget(oceanRTT);
         }
-      });
-
-      /* Horizon haze */
-      const haze = ctx.createLinearGradient(0, HY - 28, 0, HY + 18);
-      haze.addColorStop(0, 'rgba(180,220,240,0)');
-      haze.addColorStop(0.55, 'rgba(210,235,248,0.22)');
-      haze.addColorStop(1, 'rgba(160,215,238,0)');
-      ctx.fillStyle = haze;
-      ctx.fillRect(0, HY - 28, CW, 46);
-
-      /* ── SEA (darker) ────────────────────────────────────────────────── */
-      const seaG = ctx.createLinearGradient(0, HY, 0, CH);
-      seaG.addColorStop(0.00, '#3a6e88');
-      seaG.addColorStop(0.08, '#1e4860');
-      seaG.addColorStop(0.32, '#0e2e42');
-      seaG.addColorStop(0.68, '#071e2e');
-      seaG.addColorStop(1.00, '#04101a');
-      ctx.fillStyle = seaG;
-      ctx.fillRect(0, HY, CW, CH - HY);
-
-      /* Sun reflection — soft oval brightness on water surface */
-      if (sx > -260 && sx < CW + 260) {
-        const rOval = ctx.createRadialGradient(sx, HY + 18, 0, sx, HY + 40, 210);
-        rOval.addColorStop(0.00, 'rgba(255,252,210,0.28)');
-        rOval.addColorStop(0.40, 'rgba(255,245,180,0.10)');
-        rOval.addColorStop(1.00, 'rgba(255,230,130,0)');
-        ctx.fillStyle = rOval;
-        ctx.fillRect(Math.max(0, sx - 260), HY, Math.min(CW - Math.max(0, sx - 260), 520), 80);
-      }
-
-      /* ── WAVES (faster: speed multiplier ×2.8) ───────────────────────── */
-      for (let row = 0; row < 12; row++) {
-        const t = row / 11;                        // 0 = distant, 1 = foreground
-        const wy = HY + t * (CH - HY);
-        const wl = 34 + t * 242;
-        const amp = 0.7 + t * 10.5;
-        const phi = time * (1.55 - t * 0.42) + row * 2.4;   // was 0.55 → 1.55
-        const alp = 0.06 + t * 0.14;
-
-        /* 3-frequency wave for organic look */
-        const waveAt = x =>
-          Math.sin(x / wl * Math.PI * 2 + phi) * amp * 0.55
-          + Math.sin(x / (wl * 0.67) * Math.PI * 2 + phi * 1.29) * amp * 0.28
-          + Math.sin(x / (wl * 1.47) * Math.PI * 2 + phi * 0.71) * amp * 0.17;
-
-        /* Base wave stroke — darker sea tones */
-        const rb = Math.round(48 + t * 52);
-        const gb = Math.round(115 + t * 50);
-        const bb = Math.round(168 + t * 32);
-        ctx.strokeStyle = `rgba(${rb},${gb},${bb},${alp + 0.06})`;
-        ctx.lineWidth = 0.4 + t * 2.1;
-        ctx.beginPath();
-        for (let x = 0; x <= CW; x += 2) {
-          const y = wy + waveAt(x);
-          x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-
-        /* Whitecaps — foreground rows only */
-        if (t > 0.45 && row % 2 === 0) {
-          const capLen = 12 + t * 32;
-          for (let x = (row * 47) % wl; x < CW; x += wl * 0.82) {
-            const capX = x + wl * 0.25;
-            const capY = wy + waveAt(capX);
-            ctx.strokeStyle = `rgba(200,230,248,${alp * 0.85})`;
-            ctx.lineWidth = 1.2 + t * 1.8;
-            ctx.beginPath();
-            ctx.moveTo(capX - capLen * 0.5, capY);
-            ctx.lineTo(capX + capLen * 0.5, capY);
-            ctx.stroke();
-          }
-        }
-
-        /* Sun-glint shimmer */
-        const glintHW = 4 + t * 168;
-        const shimL = Math.max(0, sx - glintHW);
-        const shimR = Math.min(CW, sx + glintHW);
-        if (shimR > shimL && sx > -200 && sx < CW + 200) {
-          ctx.strokeStyle = `rgba(255,252,210,${alp * 1.8 + 0.04})`;
-          ctx.lineWidth = 0.5 + t * 1.6;
-          ctx.beginPath();
-          let first = true;
-          for (let x = shimL; x <= shimR; x += 2) {
-            const y = wy + waveAt(x);
-            if (first) { ctx.moveTo(x, y); first = false; }
-            else ctx.lineTo(x, y);
-          }
-          ctx.stroke();
-        }
-      }
+      };
     }
 
-    /* Called every frame – redraws all monitor canvases and marks textures dirty */
-    function animateScreens(time) {
-      for (let i = 0; i < monitorCanvases.length; i++) {
-        const mc = monitorCanvases[i];
-        const ctx = mc.ctx;
-        ctx.clearRect(0, 0, SCR_CW, SCR_CH);
-        drawMonitorScene(ctx, mc.angle, mc.thetaStep, time);
-        monitorTextures[i].needsUpdate = true;
-      }
+    /* Sky */
+    const oceanSky = new Sky();
+    oceanSky.scale.setScalar(10000);
+    oceanScene.add(oceanSky);
+    injectOceanACES(oceanSky.material);
+
+    const oceanSkyUniforms = oceanSky.material.uniforms;
+    oceanSkyUniforms['turbidity'].value = 10;
+    oceanSkyUniforms['rayleigh'].value = 2;
+    oceanSkyUniforms['mieCoefficient'].value = 0.005;
+    oceanSkyUniforms['mieDirectionalG'].value = 0.8;
+    if (oceanSkyUniforms['cloudCoverage']) oceanSkyUniforms['cloudCoverage'].value = 0.40;
+    if (oceanSkyUniforms['cloudDensity']) oceanSkyUniforms['cloudDensity'].value = 0.88;
+    if (oceanSkyUniforms['cloudElevation']) oceanSkyUniforms['cloudElevation'].value = 0.66;
+
+    const oceanEnvParams = { elevation: 40, azimuth: 180, exposure: 0.14 };
+    const oceanExposureUniform = { value: oceanEnvParams.exposure };
+    const oceanBloomStrengthUniform = { value: 0.0 };
+    const oceanBloomRadiusUniform = { value: 1.0 };  // 1 = base offsets (2/10/28 px)
+
+    const oceanPMREM = new THREE.PMREMGenerator(renderer);
+    const oceanPMREMScene = new THREE.Scene();
+    let oceanEnvMap;
+
+    function updateOceanSun() {
+      const phi = THREE.MathUtils.degToRad(90 - oceanEnvParams.elevation);
+      const theta = THREE.MathUtils.degToRad(oceanEnvParams.azimuth);
+      oceanSunVec.setFromSphericalCoords(1, phi, theta);
+      oceanSkyUniforms['sunPosition'].value.copy(oceanSunVec);
+      oceanWater.material.uniforms['sunDirection'].value.copy(oceanSunVec).normalize();
+      if (oceanEnvMap !== undefined) oceanEnvMap.dispose();
+      oceanPMREMScene.add(oceanSky);
+      oceanEnvMap = oceanPMREM.fromScene(oceanPMREMScene);
+      oceanScene.add(oceanSky);
+      oceanScene.environment = oceanEnvMap.texture;
     }
+    updateOceanSun();
+
 
     /* ─────────────────────────────────────────────────────────────────────────────
        MONITOR FACTORY
     ───────────────────────────────────────────────────────────────────────────── */
-    function createMonitor(angle_rad, thetaStep_rad, angle_deg) {
+    function createMonitor(angle_rad, thetaStep_rad, angle_deg, uStart = 0, uWidth = 1) {
       const g = new THREE.Group();
 
       /* body (bezel) */
@@ -1352,17 +1458,59 @@
       body.castShadow = true; body.receiveShadow = true;
       g.add(body);
 
-      /* per-monitor animated canvas + texture */
+      /* screen — panoramic slice of the ocean RTT */
       const scrW = mW - BZ * 2;
       const scrH = mH - BZ * 2;
-      const cv = document.createElement('canvas');
-      cv.width = SCR_CW; cv.height = SCR_CH;
-      const ctx = cv.getContext('2d');
-      monitorCanvases.push({ ctx, angle: angle_rad, thetaStep: thetaStep_rad });
-      const tex = new THREE.CanvasTexture(cv);
-      monitorTextures.push(tex);
+      const scrMat = new THREE.ShaderMaterial({
+        uniforms: {
+          map: { value: oceanRTT.texture },
+          uStart: { value: uStart },
+          uWidth: { value: uWidth },
+          uBloomStrength: oceanBloomStrengthUniform,
+          uBloomRadius: oceanBloomRadiusUniform
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+        fragmentShader: `
+          uniform sampler2D map;
+          uniform float uStart, uWidth, uBloomStrength, uBloomRadius;
+          varying vec2 vUv;
 
-      const scrMat = new THREE.MeshBasicMaterial({ map: tex });
+          // Sky and Water shaders have already applied ACES tone-mapping and
+          // written 0-1 values into the oceanRTT. This shader only needs to
+          // apply sRGB gamma encoding for correct display on screen.
+          // (Applying ACES again here would double-compress and grey out the image.)
+          vec3 tap(vec2 uv) { return texture2D(map, uv).rgb; }
+
+          // IEC 61966-2-1 linear → sRGB transfer function.
+          vec3 linearToSRGB(vec3 c) {
+            return mix(c * 12.92,
+                       1.055 * pow(clamp(c, 0.0, 1.0), vec3(0.41667)) - 0.055,
+                       step(vec3(0.0031308), c));
+          }
+
+          void main() {
+            vec2 uv = vec2(uStart + vUv.x * uWidth, vUv.y);
+            vec3 base = tap(uv);
+
+            float rx = uBloomRadius / 2048.0;
+            float ry = uBloomRadius / 512.0;
+
+            // Bloom operates on the already-ACES-mapped 0–1 values.
+            vec3 bloom = base
+              + tap(uv+vec2(-rx* 2., 0.)) + tap(uv+vec2( rx* 2., 0.))
+              + tap(uv+vec2(  0., -ry* 2.)) + tap(uv+vec2(  0.,  ry* 2.))
+              + tap(uv+vec2(-rx*10., 0.)) + tap(uv+vec2( rx*10., 0.))
+              + tap(uv+vec2(  0., -ry*10.)) + tap(uv+vec2(  0.,  ry*10.))
+              + tap(uv+vec2(-rx*28., 0.)) + tap(uv+vec2( rx*28., 0.))
+              + tap(uv+vec2(  0., -ry*28.)) + tap(uv+vec2(  0.,  ry*28.));
+            bloom /= 13.0;
+
+            gl_FragColor = vec4(linearToSRGB(base + bloom * uBloomStrength), 1.0);
+          }`,
+        toneMapped: false
+      });
       const scr = new THREE.Mesh(new THREE.PlaneGeometry(scrW, scrH), scrMat);
       scr.position.z = D / 2 + 0.001;
       g.add(scr);
@@ -1513,13 +1661,20 @@
       const thetaStep = 2 * Math.atan(mW / (2 * R_front));
       const totalArc = N * thetaStep;
 
+      /* panoramic UV mapping: map each monitor's angular slice to the RTT
+         perspective projection: NDC_x = tan(θ) / tan(hFOV/2), UV_x = (NDC_x+1)/2 */
+      const halfHtan = oceanCamera.aspect * Math.tan(THREE.MathUtils.degToRad(oceanCamera.fov / 2));
+
       /* place monitors */
       for (let i = 0; i < N; i++) {
         const offset = i - (N - 1) / 2;           // e.g. −2,−1,0,1,2 for N=5
         const angle = offset * thetaStep;         // radians from front (positive = right)
 
         const angleDeg = offset * thetaStep * 180 / Math.PI;
-        const mon = createMonitor(angle, thetaStep, angleDeg);
+        // UV extent of this monitor in the wide panoramic RTT
+        const uLeft = 0.5 + Math.tan(angle - thetaStep / 2) / (2 * halfHtan);
+        const uRight = 0.5 + Math.tan(angle + thetaStep / 2) / (2 * halfHtan);
+        const mon = createMonitor(angle, thetaStep, angleDeg, uLeft, uRight - uLeft);
         mon.position.set(
           R_ctr * Math.sin(angle),
           centerY,
@@ -1746,7 +1901,7 @@
       if (hw / hd > aspect) { halfW = hw; halfH = hw / aspect; }
       else { halfH = hd; halfW = hd * aspect; }
       topCam.left = -halfW; topCam.right = halfW;
-      topCam.top = halfH;   topCam.bottom = -halfH;
+      topCam.top = halfH; topCam.bottom = -halfH;
       topCam.position.set(cx, 80, cz);
       topCam.up.set(0, 0, -1);
       topCam.lookAt(cx, 0, cz);
@@ -1925,10 +2080,10 @@
     ───────────────────────────────────────────────────────────────────────────── */
     window.openShareDialog = function () {
       const params = new URLSearchParams();
-      params.set('n',     document.querySelector('input[name="cnt"]:checked').value);
-      params.set('orient',document.querySelector('input[name="orient"]:checked').value);
-      params.set('r',     document.getElementById('r-num').value);
-      params.set('elev',  document.getElementById('elev-num').value);
+      params.set('n', document.querySelector('input[name="cnt"]:checked').value);
+      params.set('orient', document.querySelector('input[name="orient"]:checked').value);
+      params.set('r', document.getElementById('r-num').value);
+      params.set('elev', document.getElementById('elev-num').value);
       params.set('cdist', document.getElementById('cdist-num').value);
       params.set('model', document.getElementById('monitor-model-select').value);
       const url = location.origin + location.pathname + '?' + params.toString();
@@ -1938,12 +2093,12 @@
       const modelText = sel.options[sel.selectedIndex]?.text || '—';
       const orient = params.get('orient');
       document.getElementById('share-params').innerHTML = [
-        ['Monitors',                   params.get('n')],
-        ['Orientation',                orient === 'landscape' ? '↔ Landscape' : '↕ Portrait'],
+        ['Monitors', params.get('n')],
+        ['Orientation', orient === 'landscape' ? '↔ Landscape' : '↕ Portrait'],
         ['Radius to back of monitors', params.get('r') + ' cm'],
-        ['Elevation',                  params.get('elev') + ' cm'],
-        ['Distance to central monitor',params.get('cdist') + ' cm'],
-        ['Monitor model',              modelText],
+        ['Elevation', params.get('elev') + ' cm'],
+        ['Distance to central monitor', params.get('cdist') + ' cm'],
+        ['Monitor model', modelText],
       ].map(([k, v]) => `<div class="share-row"><span>${k}</span><span>${v}</span></div>`).join('');
 
       document.getElementById('share-copy-btn').textContent = 'Copy Link';
@@ -2104,9 +2259,6 @@
       const landscape = document.getElementById('o-landscape').checked;
       mW = landscape ? H : W;
       mH = landscape ? W : H;
-      SCR_CW = landscape ? 1024 : 512;
-      SCR_CH = landscape ? 512 : 1024;
-      HORIZ_Y = Math.round(SCR_CH * 0.50);
       const label = landscape ? 'Landscape' : 'Portrait';
       document.getElementById('spec-orient').textContent = label;
       document.getElementById('overlay-orient').textContent = label;
@@ -2211,6 +2363,27 @@
       });
 
     /* ─────────────────────────────────────────────────────────────────────────────
+       ENVIRONMENT CONTROLS
+    ───────────────────────────────────────────────────────────────────────────── */
+    function wireEnvSlider(numId, rngId, cb) {
+      const num = document.getElementById(numId);
+      const rng = document.getElementById(rngId);
+      if (!num || !rng) return;
+      num.addEventListener('input', () => { rng.value = num.value; cb(parseFloat(num.value)); });
+      rng.addEventListener('input', () => { num.value = rng.value; cb(parseFloat(rng.value)); });
+    }
+    wireEnvSlider('env-elevation', 'env-elevation-rng', v => { oceanEnvParams.elevation = v; updateOceanSun(); });
+    wireEnvSlider('env-azimuth', 'env-azimuth-rng', v => { oceanEnvParams.azimuth = v; updateOceanSun(); });
+    wireEnvSlider('env-exposure', 'env-exposure-rng', v => { oceanEnvParams.exposure = v; oceanExposureUniform.value = v; });
+    wireEnvSlider('env-distortion', 'env-distortion-rng', v => { oceanWater.material.uniforms['distortionScale'].value = v; });
+    wireEnvSlider('env-wavesize', 'env-wavesize-rng', v => { oceanWater.material.uniforms['size'].value = v; });
+    wireEnvSlider('env-bloom-strength', 'env-bloom-strength-rng', v => { oceanBloomStrengthUniform.value = v; });
+    wireEnvSlider('env-bloom-radius', 'env-bloom-radius-rng', v => { oceanBloomRadiusUniform.value = 1.0 + v * 4.0; });
+    wireEnvSlider('env-cloud-coverage', 'env-cloud-coverage-rng', v => { if (oceanSkyUniforms['cloudCoverage']) oceanSkyUniforms['cloudCoverage'].value = v; });
+    wireEnvSlider('env-cloud-density', 'env-cloud-density-rng', v => { if (oceanSkyUniforms['cloudDensity']) oceanSkyUniforms['cloudDensity'].value = v; });
+    wireEnvSlider('env-cloud-elevation', 'env-cloud-elevation-rng', v => { if (oceanSkyUniforms['cloudElevation']) oceanSkyUniforms['cloudElevation'].value = v; });
+
+    /* ─────────────────────────────────────────────────────────────────────────────
        RESIZE
     ───────────────────────────────────────────────────────────────────────────── */
     function resize() {
@@ -2234,7 +2407,15 @@
       const dt = Math.min((ts - lastTs) / 1000, 0.05); // cap at 50 ms to avoid jumps
       lastTs = ts;
       requestAnimationFrame(animate);
-      animateScreens(ts / 1000);
+      // Render WebGL ocean scene to RTT each frame
+      const oceanTime = ts / 1000;
+      oceanWater.material.uniforms['time'].value += 1.0 / 60.0;
+      if (oceanSkyUniforms['time']) oceanSkyUniforms['time'].value = oceanTime;
+      // Render ocean RTT (Water+Sky shaders apply ACES+exposure via onBeforeCompile)
+      renderer.setRenderTarget(oceanRTT);
+      renderer.clear();
+      renderer.render(oceanScene, oceanCamera);
+      renderer.setRenderTarget(null);
       if (camMode === 'orbit') orbit.update();
       if (camMode === 'walk') tickWalk(dt);
       const activeCam = topActive ? topCam : camera;
