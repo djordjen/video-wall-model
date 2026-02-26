@@ -1,0 +1,983 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+import { OBB } from 'three/addons/math/OBB.js';
+import { Water } from 'three/addons/objects/Water.js';
+import { Sky } from 'three/addons/objects/Sky.js';
+
+// Monitor dimensions in metres (updated when model changes)
+let W = 0.6813, H = 1.2105, D = 0.103, BZ = 0.001;
+const EYE_Y = 1.65;
+let mW = W, mH = H; // effective dims (swapped for landscape)
+
+// Scene
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x060c14);
+scene.fog = new THREE.FogExp2(0x060c14, 0.018);
+
+const vp = document.getElementById('viewport');
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.NoToneMapping;
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.style.cssText = 'position:absolute;top:0;left:0;pointer-events:none';
+vp.appendChild(labelRenderer.domElement);
+
+const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 150);
+camera.position.set(-1.567, 2.643, 1.699);
+camera.lookAt(-1.187, 2.164, 0.907);
+
+// Lighting
+const ambientLight = new THREE.AmbientLight(0x1a2a3a, 1.2);
+scene.add(ambientLight);
+const hemiLight = new THREE.HemisphereLight(0x1a304a, 0x080c10, 1.0);
+scene.add(hemiLight);
+const sun = new THREE.DirectionalLight(0x7aaacf, 1.8);
+sun.position.set(4, 10, 5);
+sun.castShadow = true;
+Object.assign(sun.shadow.camera, { near: 0.1, far: 50, left: -15, right: 15, top: 15, bottom: -5 });
+sun.shadow.mapSize.set(2048, 2048);
+scene.add(sun);
+
+// Floor & grid
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(50, 50),
+  new THREE.MeshStandardMaterial({ color: 0x080f1a, roughness: 0.9, metalness: 0.1 })
+);
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+
+let gridCellSize = 0.1;
+let grid = new THREE.GridHelper(50, 500, 0x0d2035, 0x0d2035);
+grid.position.y = 0.001;
+scene.add(grid);
+
+const opRing = new THREE.Mesh(
+  new THREE.RingGeometry(0.12, 0.18, 64),
+  new THREE.MeshBasicMaterial({ color: 0x3a8acd, side: THREE.DoubleSide, transparent: true, opacity: 0.5 })
+);
+opRing.rotation.x = -Math.PI / 2;
+opRing.position.y = 0.003;
+scene.add(opRing);
+
+// Console group
+const consoleGroup = new THREE.Group();
+scene.add(consoleGroup);
+let consoleBackZLocal = 0, consoleFrontZLocal = 0;
+
+// Orange distance line (console back → monitor front)
+const distLineGeo = new THREE.BufferGeometry();
+distLineGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, -1], 3));
+const distLine = new THREE.Line(distLineGeo,
+  new THREE.LineBasicMaterial({ color: 0xff8800, depthTest: false, transparent: true, opacity: 0.95 }));
+scene.add(distLine);
+const distLabelDiv = document.createElement('div');
+distLabelDiv.className = 'dist-label';
+distLabelDiv.textContent = 'dist —';
+const distLabelObj = new CSS2DObject(distLabelDiv);
+distLabelObj.position.set(0, 1.0, -0.5);
+scene.add(distLabelObj);
+
+let collisionHelpers = [];
+
+// Green layout-depth line (console front → monitor back)
+const depthSegsGeo = new THREE.BufferGeometry();
+depthSegsGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(18), 3));
+const depthSegs = new THREE.LineSegments(depthSegsGeo,
+  new THREE.LineBasicMaterial({ color: 0x40c060, depthTest: false, transparent: true, opacity: 0.9 }));
+depthSegs.renderOrder = 100;
+scene.add(depthSegs);
+const depthLabelDiv = document.createElement('div');
+depthLabelDiv.className = 'depth-label';
+depthLabelDiv.textContent = 'Layout Depth —';
+const depthLabelObj = new CSS2DObject(depthLabelDiv);
+scene.add(depthLabelObj);
+
+// Console FBX loading
+function loadFBX(path) {
+  return new Promise((resolve, reject) => new FBXLoader().load(path, resolve, undefined, reject));
+}
+
+function prepConsole(fbx, widthM) {
+  fbx.rotation.x = -Math.PI / 2;
+  const box = new THREE.Box3().setFromObject(fbx);
+  const size = new THREE.Vector3(); box.getSize(size);
+  fbx.scale.setScalar(widthM / size.x);
+  fbx.traverse(child => {
+    if (child.isMesh) {
+      child.castShadow = child.receiveShadow = true;
+      child.material = child.material.clone();
+      child.material.transparent = true;
+      child.material.opacity = 0.45;
+    }
+  });
+}
+
+function placeOnFloor(fbx, tx, tz) {
+  const box = new THREE.Box3().setFromObject(fbx);
+  const center = new THREE.Vector3(); box.getCenter(center);
+  fbx.position.set(tx - center.x, -box.min.y, tz - center.z);
+}
+
+Promise.all([loadFBX('NavSimCentralConsole.fbx'), loadFBX('NavSimConsole.fbx')])
+  .then(([central, sideTemplate]) => {
+    prepConsole(central, 0.8);
+    prepConsole(sideTemplate, 0.6);
+    const boxC = new THREE.Box3().setFromObject(central), sizeC = new THREE.Vector3();
+    boxC.getSize(sizeC);
+    const boxS = new THREE.Box3().setFromObject(sideTemplate), sizeS = new THREE.Vector3();
+    boxS.getSize(sizeS);
+    placeOnFloor(central, 0, 0);
+    consoleGroup.add(central);
+    consoleBackZLocal = central.position.z + boxC.min.z;
+    consoleFrontZLocal = central.position.z + boxC.max.z;
+    const sideTZ = consoleBackZLocal + sizeS.z / 2;
+    const cx = sizeC.x / 2 + sizeS.x / 2;
+    const sideXCenters = [-(cx + sizeS.x), -cx, +cx, +(cx + sizeS.x)];
+    const sides = [sideTemplate, ...Array.from({ length: 3 }, () => {
+      const clone = sideTemplate.clone();
+      clone.traverse(child => {
+        if (child.isMesh) {
+          child.material = child.material.clone();
+          child.material.transparent = true;
+          child.material.opacity = 0.45;
+        }
+      });
+      return clone;
+    })];
+    sides.forEach((s, i) => { placeOnFloor(s, sideXCenters[i], sideTZ); consoleGroup.add(s); });
+    updateConsoleGroupZ();
+  }).catch(err => console.error('Console load error:', err));
+
+// Materials
+const matBezel = new THREE.MeshStandardMaterial({ color: 0x1a1a20, roughness: 0.45, metalness: 0.65 });
+
+// Ocean scene (RTT displayed on monitor screens)
+const OCEAN_W = 2048, OCEAN_H = 512;
+const oceanRTT = new THREE.WebGLRenderTarget(OCEAN_W, OCEAN_H, {
+  type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter
+});
+const oceanScene = new THREE.Scene();
+const oceanCamera = new THREE.PerspectiveCamera(55, OCEAN_W / OCEAN_H, 1, 20000);
+oceanCamera.position.set(30, 30, 100);
+const oceanSunVec = new THREE.Vector3();
+
+const oceanWater = new Water(new THREE.PlaneGeometry(10000, 10000), {
+  textureWidth: 512, textureHeight: 512,
+  waterNormals: new THREE.TextureLoader().load('waternormals.jpg',
+    tex => { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; }),
+  sunDirection: new THREE.Vector3(),
+  sunColor: 0xffffff, waterColor: 0x001e0f, distortionScale: 3.7, fog: false
+});
+oceanWater.rotation.x = -Math.PI / 2;
+oceanScene.add(oceanWater);
+
+// Inject ACES tone-mapping into Sky/Water shaders so the mirror RTT and oceanRTT
+// both receive correct 0-1 values rather than clipped HDR.
+const _acesGLSL = `
+  gl_FragColor.rgb *= oceanTMExposure / 0.6;
+  {
+    vec3 _ac = vec3(
+      0.59719*gl_FragColor.r + 0.35458*gl_FragColor.g + 0.04823*gl_FragColor.b,
+      0.07600*gl_FragColor.r + 0.90834*gl_FragColor.g + 0.01566*gl_FragColor.b,
+      0.02840*gl_FragColor.r + 0.13383*gl_FragColor.g + 0.83777*gl_FragColor.b);
+    vec3 _an = _ac*(_ac + 0.0245786) - 0.000090537;
+    vec3 _ad = _ac*(0.983729*_ac + 0.4329510) + 0.238081;
+    _ac = _an / _ad;
+    gl_FragColor.rgb = clamp(vec3(
+       1.60475*_ac.r - 0.53108*_ac.g - 0.07367*_ac.b,
+      -0.10208*_ac.r + 1.10813*_ac.g - 0.00605*_ac.b,
+      -0.00327*_ac.r - 0.07276*_ac.g + 1.07602*_ac.b), 0.0, 1.0);
+  }`;
+function injectOceanACES(material) {
+  material.onBeforeCompile = shader => {
+    shader.uniforms.oceanTMExposure = oceanExposureUniform;
+    shader.fragmentShader = 'uniform float oceanTMExposure;\n' + shader.fragmentShader;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <tonemapping_fragment>', _acesGLSL)
+      .replace('#include <colorspace_fragment>', '/* colorspace: handled by screen shader */');
+  };
+}
+injectOceanACES(oceanWater.material);
+
+// Restore oceanRTT after Water's internal mirror render resets it to null
+{
+  const _orig = oceanWater.onBeforeRender.bind(oceanWater);
+  oceanWater.onBeforeRender = function (renderer, scene, camera, geometry, material, group) {
+    _orig(renderer, scene, camera, geometry, material, group);
+    if (renderer.getRenderTarget() === null && scene === oceanScene)
+      renderer.setRenderTarget(oceanRTT);
+  };
+}
+
+const oceanSky = new Sky();
+oceanSky.scale.setScalar(10000);
+oceanScene.add(oceanSky);
+injectOceanACES(oceanSky.material);
+
+const oceanSkyUniforms = oceanSky.material.uniforms;
+oceanSkyUniforms['turbidity'].value = 10;
+oceanSkyUniforms['rayleigh'].value = 2;
+oceanSkyUniforms['mieCoefficient'].value = 0.005;
+oceanSkyUniforms['mieDirectionalG'].value = 0.8;
+if (oceanSkyUniforms['cloudCoverage']) oceanSkyUniforms['cloudCoverage'].value = 0.40;
+if (oceanSkyUniforms['cloudDensity'])  oceanSkyUniforms['cloudDensity'].value  = 0.88;
+if (oceanSkyUniforms['cloudElevation']) oceanSkyUniforms['cloudElevation'].value = 0.66;
+
+const oceanEnvParams = { elevation: 40, azimuth: 180, exposure: 0.14 };
+const oceanExposureUniform = { value: oceanEnvParams.exposure };
+const oceanBloomStrengthUniform = { value: 0.0 };
+const oceanBloomRadiusUniform = { value: 1.0 };
+
+const oceanPMREM = new THREE.PMREMGenerator(renderer);
+const oceanPMREMScene = new THREE.Scene();
+let oceanEnvMap;
+
+function updateOceanSun() {
+  const phi = THREE.MathUtils.degToRad(90 - oceanEnvParams.elevation);
+  const theta = THREE.MathUtils.degToRad(oceanEnvParams.azimuth);
+  oceanSunVec.setFromSphericalCoords(1, phi, theta);
+  oceanSkyUniforms['sunPosition'].value.copy(oceanSunVec);
+  oceanWater.material.uniforms['sunDirection'].value.copy(oceanSunVec).normalize();
+  if (oceanEnvMap !== undefined) oceanEnvMap.dispose();
+  oceanPMREMScene.add(oceanSky);
+  oceanEnvMap = oceanPMREM.fromScene(oceanPMREMScene);
+  oceanScene.add(oceanSky);
+  oceanScene.environment = oceanEnvMap.texture;
+}
+updateOceanSun();
+
+// Monitor factory
+function createMonitor(angle_rad, thetaStep_rad, angle_deg, uStart = 0, uWidth = 1) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(mW, mH, D), matBezel);
+  body.castShadow = body.receiveShadow = true;
+  g.add(body);
+
+  const scrW = mW - BZ * 2, scrH = mH - BZ * 2;
+  const scrMat = new THREE.ShaderMaterial({
+    uniforms: {
+      map: { value: oceanRTT.texture },
+      uStart: { value: uStart }, uWidth: { value: uWidth },
+      uBloomStrength: oceanBloomStrengthUniform, uBloomRadius: oceanBloomRadiusUniform
+    },
+    vertexShader: `varying vec2 vUv;
+      void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+    fragmentShader: `uniform sampler2D map;
+      uniform float uStart, uWidth, uBloomStrength, uBloomRadius;
+      varying vec2 vUv;
+      vec3 tap(vec2 uv) { return texture2D(map, uv).rgb; }
+      vec3 linearToSRGB(vec3 c) {
+        return mix(c * 12.92, 1.055 * pow(clamp(c, 0.0, 1.0), vec3(0.41667)) - 0.055,
+                   step(vec3(0.0031308), c));
+      }
+      void main() {
+        vec2 uv = vec2(uStart + vUv.x * uWidth, vUv.y);
+        vec3 base = tap(uv);
+        float rx = uBloomRadius / 2048.0, ry = uBloomRadius / 512.0;
+        vec3 bloom = base
+          + tap(uv+vec2(-rx* 2., 0.)) + tap(uv+vec2( rx* 2., 0.))
+          + tap(uv+vec2(  0., -ry* 2.)) + tap(uv+vec2(  0.,  ry* 2.))
+          + tap(uv+vec2(-rx*10., 0.)) + tap(uv+vec2( rx*10., 0.))
+          + tap(uv+vec2(  0., -ry*10.)) + tap(uv+vec2(  0.,  ry*10.))
+          + tap(uv+vec2(-rx*28., 0.)) + tap(uv+vec2( rx*28., 0.))
+          + tap(uv+vec2(  0., -ry*28.)) + tap(uv+vec2(  0.,  ry*28.));
+        bloom /= 13.0;
+        gl_FragColor = vec4(linearToSRGB(base + bloom * uBloomStrength), 1.0);
+      }`,
+    toneMapped: false
+  });
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(scrW, scrH), scrMat);
+  scr.position.z = D / 2 + 0.001;
+  g.add(scr);
+
+  const glow = new THREE.Mesh(
+    new THREE.PlaneGeometry(scrW + 0.008, scrH + 0.008),
+    new THREE.MeshBasicMaterial({ color: 0x1a5080, transparent: true, opacity: 0.05,
+      blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  glow.position.z = D / 2 + 0.002;
+  g.add(glow);
+
+  const txt = Math.abs(angle_deg) < 0.05 ? '0°' : (angle_deg > 0 ? '+' : '') + angle_deg.toFixed(1) + '°';
+  const aDiv = document.createElement('div');
+  aDiv.className = 'angle-label';
+  aDiv.textContent = txt;
+  const aLbl = new CSS2DObject(aDiv);
+  aLbl.position.set(0, -(mH / 2 + 0.07), 0);
+  g.add(aLbl);
+  return g;
+}
+
+// Dimension lines
+const dimGroup = new THREE.Group();
+scene.add(dimGroup);
+const DIM_COL = 0xf0d046;
+const dimSolidMat = new THREE.LineBasicMaterial({ color: DIM_COL, depthTest: false, transparent: true, opacity: 0.95 });
+const dimFaintMat = new THREE.LineBasicMaterial({ color: DIM_COL, depthTest: false, transparent: true, opacity: 0.28 });
+
+function fmtCm(m) { return (m * 100).toFixed(1) + ' cm'; }
+
+function dimLine(p1, p2, mat) {
+  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([p1.clone(), p2.clone()]), mat);
+  l.renderOrder = 100;
+  dimGroup.add(l);
+}
+function dimTick(pt, dir, halfLen = 0.09) {
+  dimLine(pt.clone().addScaledVector(dir, -halfLen), pt.clone().addScaledVector(dir, halfLen), dimSolidMat);
+}
+function dimLabel(pos, text) {
+  const div = document.createElement('div');
+  div.className = 'dim-label';
+  div.textContent = text;
+  const obj = new CSS2DObject(div);
+  obj.position.copy(pos);
+  dimGroup.add(obj);
+}
+
+function rebuildDimLines(N, R_back_m, elev_m, thetaStep, totalArc) {
+  while (dimGroup.children.length > 0) {
+    const c = dimGroup.children[0];
+    if (c.isCSS2DObject && c.element) c.element.remove();
+    dimGroup.remove(c);
+  }
+  const R_ctr = R_back_m - D / 2, R_front = R_back_m - D;
+  const halfArc = totalArc / 2;
+  const θ_outer = ((N - 1) / 2) * thetaStep;
+  const DY = 0.025;
+  const UP = new THREE.Vector3(0, 1, 0), RIGHT = new THREE.Vector3(1, 0, 0), FWD = new THREE.Vector3(0, 0, 1);
+
+  const halfChord = R_front * Math.sin(θ_outer) + Math.cos(θ_outer) * mW / 2;
+  const wL = new THREE.Vector3(-halfChord, DY, -R_front), wR = new THREE.Vector3(halfChord, DY, -R_front);
+  dimLine(wL, wR, dimSolidMat);
+  dimTick(wL, UP); dimTick(wR, UP);
+  dimLine(new THREE.Vector3(-halfChord, DY, -R_front), new THREE.Vector3(-halfChord, elev_m, -R_front), dimFaintMat);
+  dimLine(new THREE.Vector3(halfChord, DY, -R_front), new THREE.Vector3(halfChord, elev_m, -R_front), dimFaintMat);
+  dimLabel(new THREE.Vector3(0, DY + 0.14, -R_front), `W  ${fmtCm(halfChord * 2)}`);
+
+  const sag = R_front * (1 - Math.cos(halfArc));
+  if (sag > 0.005) {
+    const sx = halfChord + 0.22;
+    const pDeep = new THREE.Vector3(sx, DY, -R_front), pShallow = new THREE.Vector3(sx, DY, -R_front + sag);
+    dimLine(pDeep, pShallow, dimSolidMat);
+    dimTick(pDeep, RIGHT); dimTick(pShallow, RIGHT);
+    dimLine(new THREE.Vector3(0, DY, -R_front), pDeep, dimFaintMat);
+    dimLine(new THREE.Vector3(R_front * Math.sin(halfArc), DY, -R_front * Math.cos(halfArc)), pShallow, dimFaintMat);
+    dimLabel(new THREE.Vector3(sx + 0.16, DY + 0.14, (-R_front - R_front + sag) / 2), `D  ${fmtCm(sag)}`);
+  }
+
+  const totalH = elev_m + mH;
+  const hx = halfChord + (sag > 0.005 ? 0.76 : 0.38);
+  const hz = -R_ctr * Math.cos(θ_outer);
+  const monRightX = R_ctr * Math.sin(θ_outer) + Math.cos(θ_outer) * mW / 2;
+  dimLine(new THREE.Vector3(hx, 0, hz), new THREE.Vector3(hx, totalH, hz), dimSolidMat);
+  dimTick(new THREE.Vector3(hx, 0, hz), FWD, 0.08);
+  dimTick(new THREE.Vector3(hx, elev_m, hz), FWD, 0.06);
+  dimTick(new THREE.Vector3(hx, totalH, hz), FWD, 0.08);
+  dimLine(new THREE.Vector3(monRightX, elev_m, hz), new THREE.Vector3(hx, elev_m, hz), dimFaintMat);
+  dimLine(new THREE.Vector3(monRightX, totalH, hz), new THREE.Vector3(hx, totalH, hz), dimFaintMat);
+  if (elev_m > 0.015) dimLabel(new THREE.Vector3(hx + 0.10, elev_m / 2, hz), `elev  ${fmtCm(elev_m)}`);
+  dimLabel(new THREE.Vector3(hx + 0.10, elev_m + mH / 2, hz), `H  ${fmtCm(mH)}`);
+  dimLabel(new THREE.Vector3(hx + 0.10, totalH + 0.14, hz), `TOT  ${fmtCm(totalH)}`);
+}
+
+// Layout
+let monitorGroup = new THREE.Group();
+scene.add(monitorGroup);
+let arcObjects = [];
+
+function clearArc() {
+  arcObjects.forEach(o => { if (o.isCSS2DObject && o.element) o.element.remove(); scene.remove(o); });
+  arcObjects = [];
+}
+
+function buildLayout(N, R_back_m, elev_m) {
+  while (monitorGroup.children.length) {
+    const child = monitorGroup.children[0];
+    child.traverse(c => { if (c.isCSS2DObject && c.element) c.element.remove(); });
+    monitorGroup.remove(child);
+  }
+  clearArc();
+
+  const R_ctr = R_back_m - D / 2, R_front = R_back_m - D;
+  const centerY = elev_m + mH / 2;
+  const thetaStep = 2 * Math.atan(mW / (2 * R_front));
+  const totalArc = N * thetaStep;
+  const halfHtan = oceanCamera.aspect * Math.tan(THREE.MathUtils.degToRad(oceanCamera.fov / 2));
+
+  for (let i = 0; i < N; i++) {
+    const offset = i - (N - 1) / 2;
+    const angle = offset * thetaStep;
+    const angleDeg = angle * 180 / Math.PI;
+    const uLeft = 0.5 + Math.tan(angle - thetaStep / 2) / (2 * halfHtan);
+    const uRight = 0.5 + Math.tan(angle + thetaStep / 2) / (2 * halfHtan);
+    const mon = createMonitor(angle, thetaStep, angleDeg, uLeft, uRight - uLeft);
+    mon.position.set(R_ctr * Math.sin(angle), centerY, -R_ctr * Math.cos(angle));
+    mon.rotation.y = -angle;
+    monitorGroup.add(mon);
+  }
+
+  const halfArc = totalArc / 2;
+  const arcPts = Array.from({ length: 129 }, (_, s) => {
+    const a = -halfArc + (s / 128) * totalArc;
+    return new THREE.Vector3(R_front * Math.sin(a), 0.004, -R_front * Math.cos(a));
+  });
+  const arcLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(arcPts),
+    new THREE.LineBasicMaterial({ color: 0x2a6a9a, transparent: true, opacity: 0.5 }));
+  scene.add(arcLine); arcObjects.push(arcLine);
+
+  const fovMat = new THREE.LineBasicMaterial({ color: 0x1a4a7a, transparent: true, opacity: 0.35 });
+  [-halfArc, halfArc].forEach(ang => {
+    const fovLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0.004, 0),
+      new THREE.Vector3(R_front * Math.sin(ang), 0.004, -R_front * Math.cos(ang))
+    ]), fovMat);
+    scene.add(fovLine); arcObjects.push(fovLine);
+  });
+
+  const backPts = Array.from({ length: 129 }, (_, s) => {
+    const a = -halfArc + (s / 128) * totalArc;
+    return new THREE.Vector3(R_back_m * Math.sin(a), 0.004, -R_back_m * Math.cos(a));
+  });
+  const backLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(backPts),
+    new THREE.LineBasicMaterial({ color: 0x1a3a5a, transparent: true, opacity: 0.3 }));
+  scene.add(backLine); arcObjects.push(backLine);
+
+  const horizLineHalfW = R_front * Math.sin(halfArc) + Math.cos(halfArc) * W / 2 + 0.40;
+  const horizLine3D = new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(-horizLineHalfW, centerY, -R_front),
+    new THREE.Vector3(horizLineHalfW, centerY, -R_front)
+  ]), new THREE.LineBasicMaterial({ color: 0x80e0f0, depthTest: false, transparent: true, opacity: 0.70 }));
+  horizLine3D.renderOrder = 80;
+  scene.add(horizLine3D); arcObjects.push(horizLine3D);
+
+  const hDiv = document.createElement('div');
+  hDiv.className = 'horizon-label';
+  hDiv.textContent = `horizon  ${fmtCm(centerY)}`;
+  const hLbl = new CSS2DObject(hDiv);
+  hLbl.position.set(-horizLineHalfW - 0.05, centerY, -R_front);
+  scene.add(hLbl); arcObjects.push(hLbl);
+
+  const θ_outer = ((N - 1) / 2) * thetaStep;
+  const halfChord = R_front * Math.sin(θ_outer) + Math.cos(θ_outer) * mW / 2;
+  const sag = R_front * (1 - Math.cos(halfArc));
+  const R_front_min = mW / (2 * Math.tan(Math.PI / (2 * N)));
+  const over180 = totalArc > Math.PI;
+
+  document.getElementById('i-arc').textContent = (totalArc * 180 / Math.PI).toFixed(1) + '°';
+  document.getElementById('i-per').textContent = (thetaStep * 180 / Math.PI).toFixed(1) + '°';
+  document.getElementById('i-vd').textContent = (R_front * 100).toFixed(0) + ' cm';
+  document.getElementById('i-al').textContent = (R_front * totalArc * 100).toFixed(0) + ' cm';
+  document.getElementById('i-mr').textContent = ((R_front_min + D) * 100).toFixed(0) + ' cm';
+  document.getElementById('i-tw').textContent = fmtCm(halfChord * 2);
+  document.getElementById('i-sag').textContent = fmtCm(sag);
+  document.getElementById('i-mh').textContent = fmtCm(mH);
+  document.getElementById('i-th').textContent = fmtCm(elev_m + mH);
+  document.getElementById('i-arc').classList.toggle('warn', over180);
+  document.getElementById('warn-box').classList.toggle('show', over180);
+
+  rebuildDimLines(N, R_back_m, elev_m, thetaStep, totalArc);
+}
+
+// Orbit controls
+const orbit = new OrbitControls(camera, renderer.domElement);
+orbit.enableDamping = true;
+orbit.dampingFactor = 0.06;
+orbit.minDistance = 0.3;
+orbit.maxDistance = 25;
+orbit.target.set(-1.187, 2.164, 0.907);
+orbit.maxPolarAngle = Math.PI * 0.88;
+
+// Camera modes
+let camMode = 'orbit';
+let fpYaw = 0, fpDrag = false, fpLastX = 0;
+const walkPos = new THREE.Vector3(0, EYE_Y, 0);
+let walkYaw = 0, walkPitch = 0, walkFov = 60;
+let walkDrag = false, walkLastX = 0, walkLastY = 0;
+const walkKeys = {};
+
+function updateFP() {
+  camera.position.set(0, EYE_Y, 0);
+  camera.lookAt(Math.sin(fpYaw), EYE_Y, -Math.cos(fpYaw));
+}
+
+function updateWalk() {
+  camera.position.copy(walkPos);
+  const cosP = Math.cos(walkPitch);
+  camera.lookAt(walkPos.x + Math.sin(walkYaw) * cosP, walkPos.y + Math.sin(walkPitch), walkPos.z - Math.cos(walkYaw) * cosP);
+}
+
+function tickWalk(dt) {
+  const spd = 2.5;
+  const fwd = new THREE.Vector3(Math.sin(walkYaw), 0, -Math.cos(walkYaw));
+  const right = new THREE.Vector3(Math.cos(walkYaw), 0, Math.sin(walkYaw));
+  if (walkKeys['KeyW']  || walkKeys['ArrowUp'])    walkPos.addScaledVector(fwd, spd * dt);
+  if (walkKeys['KeyS']  || walkKeys['ArrowDown'])  walkPos.addScaledVector(fwd, -spd * dt);
+  if (walkKeys['KeyA']  || walkKeys['ArrowLeft'])  walkPos.addScaledVector(right, -spd * dt);
+  if (walkKeys['KeyD']  || walkKeys['ArrowRight']) walkPos.addScaledVector(right, spd * dt);
+  if (walkKeys['KeyE']) walkPos.y += spd * dt;
+  if (walkKeys['KeyQ']) walkPos.y -= spd * dt;
+  updateWalk();
+}
+
+renderer.domElement.addEventListener('mousedown', e => {
+  if (camMode === 'fp')   { fpDrag = true; fpLastX = e.clientX; }
+  if (camMode === 'walk') { walkDrag = true; walkLastX = e.clientX; walkLastY = e.clientY; }
+});
+window.addEventListener('mouseup', () => { fpDrag = false; walkDrag = false; });
+window.addEventListener('mousemove', e => {
+  if (fpDrag && camMode === 'fp') {
+    fpYaw -= (e.clientX - fpLastX) * 0.004;
+    fpYaw = Math.max(-Math.PI * 0.6, Math.min(Math.PI * 0.6, fpYaw));
+    fpLastX = e.clientX; updateFP();
+  }
+  if (walkDrag && camMode === 'walk') {
+    walkYaw -= (e.clientX - walkLastX) * 0.003;
+    walkPitch += (e.clientY - walkLastY) * 0.003;
+    walkPitch = Math.max(-Math.PI * 0.44, Math.min(Math.PI * 0.44, walkPitch));
+    walkLastX = e.clientX; walkLastY = e.clientY; updateWalk();
+  }
+});
+renderer.domElement.addEventListener('wheel', e => {
+  if (camMode !== 'walk') return;
+  walkFov = Math.max(20, Math.min(100, walkFov + e.deltaY * 0.05));
+  camera.fov = walkFov; camera.updateProjectionMatrix();
+}, { passive: true });
+window.addEventListener('keydown', e => {
+  if (camMode !== 'walk') return;
+  walkKeys[e.code] = true;
+  if (['KeyW','KeyS','KeyA','KeyD','KeyE','KeyQ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))
+    e.preventDefault();
+});
+window.addEventListener('keyup', e => { walkKeys[e.code] = false; });
+renderer.domElement.addEventListener('touchstart', e => {
+  if (camMode === 'fp') { fpDrag = true; fpLastX = e.touches[0].clientX; }
+}, { passive: true });
+window.addEventListener('touchend', () => { fpDrag = false; });
+window.addEventListener('touchmove', e => {
+  if (fpDrag && camMode === 'fp') {
+    fpYaw -= (e.touches[0].clientX - fpLastX) * 0.004;
+    fpYaw = Math.max(-Math.PI * 0.6, Math.min(Math.PI * 0.6, fpYaw));
+    fpLastX = e.touches[0].clientX; updateFP();
+  }
+}, { passive: true });
+
+// Top view
+const topCam = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 200);
+let topActive = false, _topSaved = null;
+
+function fitTopCam() {
+  const box = new THREE.Box3().setFromObject(monitorGroup);
+  if (consoleGroup.children.length) box.expandByObject(consoleGroup);
+  if (box.isEmpty()) box.set(new THREE.Vector3(-3, 0, -5), new THREE.Vector3(3, 4, 2));
+  const size = new THREE.Vector3(); box.getSize(size);
+  const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
+  const hw = size.x / 2 + 1, hd = size.z / 2 + 1;
+  const aspect = vp.clientWidth / vp.clientHeight;
+  let halfW, halfH;
+  if (hw / hd > aspect) { halfW = hw; halfH = hw / aspect; }
+  else { halfH = hd; halfW = hd * aspect; }
+  topCam.left = -halfW; topCam.right = halfW; topCam.top = halfH; topCam.bottom = -halfH;
+  topCam.position.set(cx, 80, cz);
+  topCam.up.set(0, 0, -1);
+  topCam.lookAt(cx, 0, cz);
+  topCam.updateProjectionMatrix();
+}
+
+function _applyTopMat(mat, hex, opacity = 1) {
+  if (!mat) return;
+  if (mat.color) mat.color.set(hex);
+  if (mat.emissive) mat.emissive.set(0x000000);
+  if (mat.map !== undefined) mat.map = null;
+  mat.opacity = opacity; mat.transparent = opacity < 1;
+  if (mat.roughness !== undefined) mat.roughness = 0.8;
+  if (mat.metalness !== undefined) mat.metalness = 0;
+  mat.needsUpdate = true;
+}
+
+function applyTopViewToSceneObjects() {
+  arcObjects.forEach(o => { if ((o.isLine || o.isMesh) && o.material) _applyTopMat(o.material, 0x666666, 0.9); });
+  monitorGroup.traverse(c => {
+    if (c.isMesh && c.material && c.material !== matBezel) {
+      (Array.isArray(c.material) ? c.material : [c.material]).forEach(m => _applyTopMat(m, 0xdddddd, 1));
+    }
+  });
+}
+
+function enterTopView() {
+  orbit.enabled = false; topActive = true;
+  _topSaved = {
+    bg: scene.background.clone(), fog: scene.fog,
+    ambientColor: ambientLight.color.clone(), ambientIntensity: ambientLight.intensity,
+    hemiSkyColor: hemiLight.color.clone(), hemiGroundColor: hemiLight.groundColor.clone(), hemiIntensity: hemiLight.intensity,
+    sunColor: sun.color.clone(), sunIntensity: sun.intensity,
+    floorColor: floor.material.color.clone(), floorRoughness: floor.material.roughness,
+    bezelColor: matBezel.color.clone(), bezelRoughness: matBezel.roughness, bezelMetalness: matBezel.metalness,
+    opRingColor: opRing.material.color.clone(), opRingOpacity: opRing.material.opacity,
+    consMats: [],
+  };
+  consoleGroup.traverse(c => {
+    if (c.isMesh && c.material) {
+      (Array.isArray(c.material) ? c.material : [c.material]).forEach(m => {
+        _topSaved.consMats.push({
+          mat: m, color: m.color?.clone() ?? null, emissive: m.emissive?.clone() ?? null,
+          map: m.map !== undefined ? m.map : undefined,
+          opacity: m.opacity, transparent: m.transparent, roughness: m.roughness, metalness: m.metalness,
+        });
+        _applyTopMat(m, 0x999999);
+      });
+    }
+  });
+  scene.background = new THREE.Color(0xffffff); scene.fog = null;
+  ambientLight.color.set(0xffffff); ambientLight.intensity = 3;
+  hemiLight.intensity = 0; sun.intensity = 0;
+  floor.material.color.set(0xffffff); floor.material.roughness = 0.8; floor.material.needsUpdate = true;
+  (Array.isArray(grid.material) ? grid.material : [grid.material]).forEach(m => {
+    if (m.color) m.color.set(0xcccccc); m.vertexColors = false; m.needsUpdate = true;
+  });
+  matBezel.color.set(0x888888); matBezel.roughness = 0.8; matBezel.metalness = 0; matBezel.needsUpdate = true;
+  opRing.material.color.set(0x444444); opRing.material.opacity = 0.8;
+  applyTopViewToSceneObjects();
+  fitTopCam();
+  document.body.classList.add('top-view');
+}
+
+function exitTopView() {
+  if (!_topSaved) return;
+  topActive = false;
+  const s = _topSaved; _topSaved = null;
+  scene.background = s.bg; scene.fog = s.fog;
+  ambientLight.color.copy(s.ambientColor); ambientLight.intensity = s.ambientIntensity;
+  hemiLight.color.copy(s.hemiSkyColor); hemiLight.groundColor.copy(s.hemiGroundColor); hemiLight.intensity = s.hemiIntensity;
+  sun.color.copy(s.sunColor); sun.intensity = s.sunIntensity;
+  floor.material.color.copy(s.floorColor); floor.material.roughness = s.floorRoughness; floor.material.needsUpdate = true;
+  matBezel.color.copy(s.bezelColor); matBezel.roughness = s.bezelRoughness; matBezel.metalness = s.bezelMetalness; matBezel.needsUpdate = true;
+  opRing.material.color.copy(s.opRingColor); opRing.material.opacity = s.opRingOpacity;
+  s.consMats.forEach(({ mat, color, emissive, map, opacity, transparent, roughness, metalness }) => {
+    if (mat.color && color) mat.color.copy(color);
+    if (mat.emissive && emissive) mat.emissive.copy(emissive);
+    if (map !== undefined) mat.map = map;
+    mat.opacity = opacity; mat.transparent = transparent;
+    if (roughness !== undefined) mat.roughness = roughness;
+    if (metalness !== undefined) mat.metalness = metalness;
+    mat.needsUpdate = true;
+  });
+  scene.remove(grid);
+  grid = new THREE.GridHelper(50, Math.round(50 / gridCellSize), 0x0d2035, 0x0d2035);
+  grid.position.y = 0.001;
+  scene.add(grid);
+  refresh();
+  document.body.classList.remove('top-view');
+}
+
+window.setCam = function (mode) {
+  if (topActive) exitTopView();
+  camMode = mode;
+  ['orb','fp','walk','top'].forEach(id =>
+    document.getElementById('btn-' + id).classList.toggle('active', mode === { orb:'orbit', fp:'fp', walk:'walk', top:'top' }[id])
+  );
+  if (mode === 'top') {
+    enterTopView();
+    document.getElementById('cam-hint').textContent = 'Top-down orthographic view · print-ready';
+    return;
+  }
+  camera.fov = 60; camera.updateProjectionMatrix();
+  if (mode === 'orbit') {
+    orbit.enabled = true;
+    camera.position.set(-1.567, 2.643, 1.699);
+    orbit.target.set(-1.187, 2.164, 0.907);
+    document.getElementById('cam-hint').textContent = 'Left-drag to orbit · Scroll to zoom · Right-drag to pan';
+  } else if (mode === 'fp') {
+    orbit.enabled = false; fpYaw = 0; updateFP();
+    document.getElementById('cam-hint').textContent = 'Left-drag (or touch-drag) to look left/right';
+  } else {
+    orbit.enabled = false;
+    walkPos.set(0, EYE_Y, 0); walkYaw = 0; walkPitch = 0; walkFov = 60; updateWalk();
+    document.getElementById('cam-hint').textContent = 'WASD to move · Left-drag to look · Scroll to zoom';
+  }
+};
+
+window.togglePanel = function () {
+  const panel = document.getElementById('panel'), btn = document.getElementById('panel-toggle');
+  panel.classList.toggle('hidden');
+  btn.textContent = panel.classList.contains('hidden') ? '›' : '‹';
+  setTimeout(resize, 260);
+};
+
+window.toggleSection = function (titleEl) {
+  titleEl.classList.toggle('collapsed');
+  titleEl.nextElementSibling.classList.toggle('collapsed');
+};
+
+// Share dialog
+window.openShareDialog = function () {
+  const params = new URLSearchParams();
+  params.set('n', document.querySelector('input[name="cnt"]:checked').value);
+  params.set('orient', document.querySelector('input[name="orient"]:checked').value);
+  params.set('r', document.getElementById('r-num').value);
+  params.set('elev', document.getElementById('elev-num').value);
+  params.set('cdist', document.getElementById('cdist-num').value);
+  params.set('model', document.getElementById('monitor-model-select').value);
+  document.getElementById('share-url').value = location.origin + location.pathname + '?' + params;
+  const sel = document.getElementById('monitor-model-select');
+  const orient = params.get('orient');
+  document.getElementById('share-params').innerHTML = [
+    ['Monitors', params.get('n')],
+    ['Orientation', orient === 'landscape' ? '↔ Landscape' : '↕ Portrait'],
+    ['Radius to back of monitors', params.get('r') + ' cm'],
+    ['Elevation', params.get('elev') + ' cm'],
+    ['Distance to central monitor', params.get('cdist') + ' cm'],
+    ['Monitor model', sel.options[sel.selectedIndex]?.text || '—'],
+  ].map(([k, v]) => `<div class="share-row"><span>${k}</span><span>${v}</span></div>`).join('');
+  document.getElementById('share-copy-btn').textContent = 'Copy Link';
+  document.getElementById('share-backdrop').classList.add('open');
+};
+window.closeShareBackdrop = e => {
+  if (e.target === document.getElementById('share-backdrop'))
+    document.getElementById('share-backdrop').classList.remove('open');
+};
+window.closeShareDialog = () => document.getElementById('share-backdrop').classList.remove('open');
+window.copyShareLink = function () {
+  const val = document.getElementById('share-url').value;
+  navigator.clipboard.writeText(val).then(() => {
+    const btn = document.getElementById('share-copy-btn');
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => { btn.textContent = 'Copy Link'; }, 2000);
+  }).catch(() => { document.getElementById('share-url').select(); document.execCommand('copy'); });
+};
+
+window.changeGridSize = function (delta) {
+  const next = Math.round((gridCellSize + delta) * 100) / 100;
+  if (next < 0.1 || next > 5.0) return;
+  gridCellSize = next;
+  scene.remove(grid);
+  grid = new THREE.GridHelper(50, Math.round(50 / gridCellSize), 0x0d2035, 0x0d2035);
+  grid.position.y = 0.001;
+  scene.add(grid);
+  document.getElementById('grid-size-label').textContent = 'Grid: ' + Math.round(gridCellSize * 100) + ' cm';
+};
+
+// Controls wiring
+function getN()           { return parseInt(document.querySelector('input[name="cnt"]:checked').value); }
+function getR()           { return parseFloat(document.getElementById('r-num').value) / 100; }
+function getElev()        { return parseFloat(document.getElementById('elev-num').value) / 100; }
+function getConsoleDist() { return parseFloat(document.getElementById('cdist-num').value) / 100; }
+
+function checkCollisions() {
+  collisionHelpers.forEach(h => scene.remove(h));
+  collisionHelpers = [];
+  if (consoleGroup.children.length === 0) return;
+  consoleGroup.updateWorldMatrix(true, true);
+  monitorGroup.updateWorldMatrix(true, true);
+  const monOBBs = monitorGroup.children.map(mon => {
+    const body = mon.children.find(c => c.isMesh) || mon;
+    if (!body.geometry.boundingBox) body.geometry.computeBoundingBox();
+    const obb = new OBB().fromBox3(body.geometry.boundingBox);
+    obb.applyMatrix4(body.matrixWorld);
+    return { obb, mon };
+  });
+  let hasCollision = false;
+  const hitMonitors = new Set();
+  consoleGroup.children.forEach(obj => {
+    const cb = new THREE.Box3().setFromObject(obj);
+    const hits = monOBBs.filter(({ obb }) => obb.intersectsBox3(cb));
+    if (hits.length > 0) {
+      hasCollision = true;
+      const h = new THREE.Box3Helper(cb, 0xff2020);
+      h.material.depthTest = false;
+      scene.add(h); collisionHelpers.push(h);
+      hits.forEach(({ mon }) => hitMonitors.add(mon));
+    }
+  });
+  hitMonitors.forEach(mon => {
+    const h = new THREE.Box3Helper(new THREE.Box3().setFromObject(mon), 0xff2020);
+    h.material.depthTest = false;
+    scene.add(h); collisionHelpers.push(h);
+  });
+  document.getElementById('collision-warn').classList.toggle('show', hasCollision);
+}
+
+function updateDepthLine() {
+  const R_back = getR(), R_front = R_back - D;
+  const consoleFrontWorldZ = consoleGroup.position.z + consoleFrontZLocal;
+  const monitorBackWorldZ = -R_back;
+  const N = getN(), thetaStep = 2 * Math.atan(mW / (2 * R_front));
+  const halfChord = R_front * Math.sin(((N - 1) / 2) * thetaStep) + Math.cos(((N - 1) / 2) * thetaStep) * mW / 2;
+  const dx = -(halfChord + 0.45), DY = 0.006, TK = 0.10;
+  const p = depthSegsGeo.attributes.position;
+  p.setXYZ(0, dx, DY, consoleFrontWorldZ); p.setXYZ(1, dx, DY, monitorBackWorldZ);
+  p.setXYZ(2, dx - TK, DY, consoleFrontWorldZ); p.setXYZ(3, dx + TK, DY, consoleFrontWorldZ);
+  p.setXYZ(4, dx - TK, DY, monitorBackWorldZ); p.setXYZ(5, dx + TK, DY, monitorBackWorldZ);
+  p.needsUpdate = true;
+  depthLabelObj.position.set(dx - 0.05, DY + 0.12, (consoleFrontWorldZ + monitorBackWorldZ) / 2);
+  depthLabelDiv.textContent = `Layout Depth  ${fmtCm(consoleFrontWorldZ - monitorBackWorldZ)}`;
+  const el = document.getElementById('i-layout-depth');
+  if (el) el.textContent = consoleGroup.children.length > 0 ? fmtCm(consoleFrontWorldZ - monitorBackWorldZ) : '—';
+}
+
+function updateConsoleGroupZ() {
+  const R_front = getR() - D;
+  consoleGroup.position.z = -R_front + getConsoleDist() - consoleBackZLocal;
+  const monFrontZ = -R_front, conBackZ = consoleGroup.position.z + consoleBackZLocal;
+  const pos = distLineGeo.attributes.position;
+  pos.setXYZ(0, 0, 1.0, conBackZ); pos.setXYZ(1, 0, 1.0, monFrontZ); pos.needsUpdate = true;
+  distLabelObj.position.set(0, 1.12, (conBackZ + monFrontZ) / 2);
+  distLabelDiv.textContent = `dist  ${Math.round(getConsoleDist() * 100)} cm`;
+  updateDepthLine();
+  checkCollisions();
+}
+
+function refresh() {
+  buildLayout(getN(), getR(), getElev());
+  updateConsoleGroupZ();
+  updateCostLabel();
+  if (topActive) { applyTopViewToSceneObjects(); fitTopCam(); }
+}
+
+document.querySelectorAll('input[name="cnt"]').forEach(r => r.addEventListener('change', refresh));
+document.querySelectorAll('input[name="orient"]').forEach(r => r.addEventListener('change', () => {
+  const landscape = document.getElementById('o-landscape').checked;
+  mW = landscape ? H : W; mH = landscape ? W : H;
+  const label = landscape ? 'Landscape' : 'Portrait';
+  document.getElementById('spec-orient').textContent = label;
+  document.getElementById('overlay-orient').textContent = label;
+  refresh();
+}));
+
+function syncPair(numId, rngId, cb) {
+  const num = document.getElementById(numId), rng = document.getElementById(rngId);
+  num.addEventListener('input', () => { rng.value = num.value; cb && cb(); });
+  rng.addEventListener('input', () => { num.value = rng.value; cb && cb(); });
+}
+syncPair('r-num', 'r-rng', refresh);
+syncPair('elev-num', 'elev-rng', refresh);
+syncPair('cdist-num', 'cdist-rng', updateConsoleGroupZ);
+
+// Monitor model loader
+let currentMonitorPrice = 0;
+
+function updateCostLabel() {
+  document.getElementById('cost-lbl').textContent =
+    'TOTAL Cost: ' + (currentMonitorPrice * getN()).toLocaleString('en-US') + ' €';
+}
+
+function applyMonitorModel(m) {
+  W = m.Width / 1000; H = m.Height / 1000; D = m.Depth / 1000; BZ = m.Bezel / 1000;
+  const landscape = document.getElementById('o-landscape').checked;
+  mW = landscape ? H : W; mH = landscape ? W : H;
+  document.getElementById('spec-size').textContent    = m.Size + ' diagonal';
+  document.getElementById('spec-width').textContent   = m.Width + ' mm';
+  document.getElementById('spec-height').textContent  = m.Height + ' mm';
+  document.getElementById('spec-depth').textContent   = m.Depth + ' mm';
+  document.getElementById('spec-bezel').textContent   = m.Bezel + ' mm';
+  document.getElementById('spec-link').innerHTML = m.Link
+    ? `<a href="${m.Link}" target="_blank" rel="noopener noreferrer">URL</a>` : '—';
+  document.getElementById('overlay-model').textContent = m.Model + ' · ' + m.Size;
+  document.getElementById('cost-comment').textContent  = m.Comment || '';
+  currentMonitorPrice = m.Price;
+  refresh();
+}
+
+fetch('https://n8n.moltce.net/webhook/0712ce49-6bcb-4e42-a1ef-ae98b34e240a')
+  .then(r => r.json())
+  .then(models => {
+    const sel = document.getElementById('monitor-model-select');
+    sel.innerHTML = '';
+    models.forEach((m, i) => {
+      const opt = document.createElement('option');
+      opt.value = i; opt.textContent = m.Model + ' (' + m.Size + ')';
+      sel.appendChild(opt);
+    });
+    sel.addEventListener('change', () => applyMonitorModel(models[parseInt(sel.value)]));
+    const urlP = new URLSearchParams(location.search);
+    const modelIdx = urlP.has('model')
+      ? Math.max(0, Math.min(models.length - 1, parseInt(urlP.get('model')) || 0)) : 0;
+    sel.value = modelIdx;
+    if (urlP.has('n')) {
+      const r = document.querySelector(`input[name="cnt"][value="${urlP.get('n')}"]`);
+      if (r) r.checked = true;
+    }
+    [['r','r-num','r-rng'], ['elev','elev-num','elev-rng'], ['cdist','cdist-num','cdist-rng']]
+      .forEach(([key, numId, rngId]) => {
+        if (urlP.has(key)) {
+          document.getElementById(numId).value = urlP.get(key);
+          document.getElementById(rngId).value = urlP.get(key);
+        }
+      });
+    applyMonitorModel(models[modelIdx]);
+    if (urlP.has('orient')) {
+      const r = document.querySelector(`input[name="orient"][value="${urlP.get('orient')}"]`);
+      if (r && !r.checked) { r.checked = true; r.dispatchEvent(new Event('change')); }
+    }
+  })
+  .catch(() => {
+    document.getElementById('monitor-model-select').innerHTML = '<option value="">Failed to load models</option>';
+  });
+
+// Environment sliders
+function wireEnvSlider(numId, rngId, cb) {
+  const num = document.getElementById(numId), rng = document.getElementById(rngId);
+  if (!num || !rng) return;
+  num.addEventListener('input', () => { rng.value = num.value; cb(parseFloat(num.value)); });
+  rng.addEventListener('input', () => { num.value = rng.value; cb(parseFloat(rng.value)); });
+}
+[
+  ['env-elevation',     'env-elevation-rng',     v => { oceanEnvParams.elevation = v; updateOceanSun(); }],
+  ['env-azimuth',       'env-azimuth-rng',       v => { oceanEnvParams.azimuth = v; updateOceanSun(); }],
+  ['env-exposure',      'env-exposure-rng',      v => { oceanEnvParams.exposure = v; oceanExposureUniform.value = v; }],
+  ['env-distortion',    'env-distortion-rng',    v => { oceanWater.material.uniforms['distortionScale'].value = v; }],
+  ['env-wavesize',      'env-wavesize-rng',      v => { oceanWater.material.uniforms['size'].value = v; }],
+  ['env-bloom-strength','env-bloom-strength-rng',v => { oceanBloomStrengthUniform.value = v; }],
+  ['env-bloom-radius',  'env-bloom-radius-rng',  v => { oceanBloomRadiusUniform.value = 1.0 + v * 4.0; }],
+  ['env-cloud-coverage','env-cloud-coverage-rng',v => { if (oceanSkyUniforms['cloudCoverage']) oceanSkyUniforms['cloudCoverage'].value = v; }],
+  ['env-cloud-density', 'env-cloud-density-rng', v => { if (oceanSkyUniforms['cloudDensity'])  oceanSkyUniforms['cloudDensity'].value = v; }],
+  ['env-cloud-elevation','env-cloud-elevation-rng',v=>{ if (oceanSkyUniforms['cloudElevation']) oceanSkyUniforms['cloudElevation'].value = v; }],
+].forEach(([n, r, cb]) => wireEnvSlider(n, r, cb));
+
+// Resize
+function resize() {
+  const w = vp.clientWidth, h = vp.clientHeight;
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  renderer.setSize(w, h); labelRenderer.setSize(w, h);
+  if (topActive) fitTopCam();
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Initial build + render loop
+refresh();
+
+let lastTs = 0;
+(function animate(ts) {
+  const dt = Math.min((ts - lastTs) / 1000, 0.05);
+  lastTs = ts;
+  requestAnimationFrame(animate);
+  oceanWater.material.uniforms['time'].value += 1.0 / 60.0;
+  if (oceanSkyUniforms['time']) oceanSkyUniforms['time'].value = ts / 1000;
+  renderer.setRenderTarget(oceanRTT); renderer.clear();
+  renderer.render(oceanScene, oceanCamera);
+  renderer.setRenderTarget(null);
+  if (camMode === 'orbit') orbit.update();
+  if (camMode === 'walk') tickWalk(dt);
+  const activeCam = topActive ? topCam : camera;
+  renderer.render(scene, activeCam);
+  labelRenderer.render(scene, activeCam);
+  if (!topActive) {
+    const p = camera.position, dir = new THREE.Vector3();
+    camera.getWorldDirection(dir);
+    const lookAt = p.clone().addScaledVector(dir, 1);
+    document.getElementById('cam-mode-lbl').textContent =
+      `Mode: ${camMode === 'orbit' ? 'Orbit' : camMode === 'fp' ? 'First-Person' : 'Walk'}`;
+    document.getElementById('cam-pos-lbl').textContent =
+      `Pos  X ${(p.x*100).toFixed(1)} cm  Y ${(p.y*100).toFixed(1)} cm  Z ${(p.z*100).toFixed(1)} cm`;
+    document.getElementById('cam-look-lbl').textContent =
+      `Look X ${(lookAt.x*100).toFixed(1)} cm  Y ${(lookAt.y*100).toFixed(1)} cm  Z ${(lookAt.z*100).toFixed(1)} cm`;
+    document.getElementById('cam-fov-lbl').textContent = `FOV ${camera.fov.toFixed(0)}°`;
+  }
+})(0);
