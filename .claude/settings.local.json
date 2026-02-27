@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(start:*)",
+      "Bash(node:*)",
+      "Bash(python:*)",
+      "Bash(curl:*)",
+      "Bash(powershell:*)",
+      "Bash(taskkill:*)",
+      "mcp__Claude_Preview__preview_start",
+      "Bash(where python python3 py)",
+      "WebFetch(domain:github.com)",
+      "Bash(git add Readme.md jsm/objects/Water.js video-wall-model-webgl.html video-wall-model-webgl.js serve_nocache.py .claude/launch.json)",
+      "Bash(git commit:*)"
+    ]
+  }
+}
