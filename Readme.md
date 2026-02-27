@@ -1,1 +1,1 @@
-Resume this session with copilot --resume=cac07450-08f7-4d4d-a1a8-3fe065af3609
+Resume this session with claude --resume 7deda4a3-5ede-442a-92ad-e979da9b130b

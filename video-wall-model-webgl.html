@@ -101,7 +101,7 @@
         </div>
       </div>
 
-      <div class="warning-box" id="warn-box" style="display:none !important">
+      <div class="warning-box" id="warn-box">
         ⚠ Arc exceeds 180°. Increase radius or reduce monitor count.
         Minimum radius for current count is shown above.
       </div>
@@ -196,9 +196,9 @@
       <div class="field">
         <div class="field-label">Sun Elevation</div>
         <div class="radius-row">
-          <input type="number" id="env-elevation" value="40" min="0" max="90" step="0.5" style="width:62px" />
+          <input type="number" id="env-elevation" value="2" min="0" max="90" step="0.5" style="width:62px" />
           <span class="unit">°</span>
-          <input type="range" id="env-elevation-rng" value="40" min="0" max="90" step="0.5" />
+          <input type="range" id="env-elevation-rng" value="2" min="0" max="90" step="0.5" />
         </div>
       </div>
       <div class="field">
@@ -212,8 +212,8 @@
       <div class="field">
         <div class="field-label">Exposure</div>
         <div class="radius-row">
-          <input type="number" id="env-exposure" value="0.14" min="0" max="1" step="0.01" style="width:62px" />
-          <input type="range" id="env-exposure-rng" value="0.14" min="0" max="1" step="0.01" />
+          <input type="number" id="env-exposure" value="0.10" min="0" max="1" step="0.01" style="width:62px" />
+          <input type="range" id="env-exposure-rng" value="0.10" min="0" max="1" step="0.01" />
         </div>
       </div>
 
@@ -332,12 +332,14 @@
 {
   "imports": {
     "three":            "./three.module.js",
-    "three/addons/":    "./jsm/"
+    "three/addons/":    "./jsm/",
+    "three/addons/objects/Water.js": "./jsm/objects/Water.js?v=3",
+    "three/addons/objects/Sky.js":   "./jsm/objects/Sky.js?v=3"
   }
 }
 </script>
 
-  <script type="module" src="video-wall-model-webgl.js"></script>
+  <script type="module" src="video-wall-model-webgl.js?v=7"></script>
 </body>
 
 </html>

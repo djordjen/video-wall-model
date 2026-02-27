@@ -181,7 +181,7 @@ oceanScene.add(oceanWater);
 // Inject ACES tone-mapping into Sky/Water shaders so the mirror RTT and oceanRTT
 // both receive correct 0-1 values rather than clipped HDR.
 const _acesGLSL = `
-  gl_FragColor.rgb *= oceanTMExposure / 0.6;
+  gl_FragColor.rgb *= oceanTMExposure;
   {
     vec3 _ac = vec3(
       0.59719*gl_FragColor.r + 0.35458*gl_FragColor.g + 0.04823*gl_FragColor.b,
@@ -204,7 +204,7 @@ function injectOceanACES(material) {
       .replace('#include <colorspace_fragment>', '/* colorspace: handled by screen shader */');
   };
 }
-injectOceanACES(oceanWater.material);
+// ACES is applied in the screen shader; no per-material injection needed
 
 // Restore oceanRTT after Water's internal mirror render resets it to null
 {
@@ -219,7 +219,6 @@ injectOceanACES(oceanWater.material);
 const oceanSky = new Sky();
 oceanSky.scale.setScalar(10000);
 oceanScene.add(oceanSky);
-injectOceanACES(oceanSky.material);
 
 const oceanSkyUniforms = oceanSky.material.uniforms;
 oceanSkyUniforms['turbidity'].value = 10;
@@ -227,13 +226,14 @@ oceanSkyUniforms['rayleigh'].value = 2;
 oceanSkyUniforms['mieCoefficient'].value = 0.005;
 oceanSkyUniforms['mieDirectionalG'].value = 0.8;
 if (oceanSkyUniforms['cloudCoverage']) oceanSkyUniforms['cloudCoverage'].value = 0.40;
-if (oceanSkyUniforms['cloudDensity'])  oceanSkyUniforms['cloudDensity'].value  = 0.88;
-if (oceanSkyUniforms['cloudElevation']) oceanSkyUniforms['cloudElevation'].value = 0.66;
+if (oceanSkyUniforms['cloudDensity'])  oceanSkyUniforms['cloudDensity'].value  = 0.50;
+if (oceanSkyUniforms['cloudElevation']) oceanSkyUniforms['cloudElevation'].value = 0.50;
 
-const oceanEnvParams = { elevation: 40, azimuth: 180, exposure: 0.14 };
+const oceanEnvParams = { elevation: 2, azimuth: 180, exposure: 0.10 };
 const oceanExposureUniform = { value: oceanEnvParams.exposure };
 const oceanBloomStrengthUniform = { value: 0.0 };
 const oceanBloomRadiusUniform = { value: 1.0 };
+const oceanHalfArcUniform = { value: Math.PI / 3 }; // updated in buildLayout
 
 const oceanPMREM = new THREE.PMREMGenerator(renderer);
 const oceanPMREMScene = new THREE.Scene();
@@ -254,7 +254,10 @@ function updateOceanSun() {
 updateOceanSun();
 
 // Monitor factory
-function createMonitor(angle_rad, thetaStep_rad, angle_deg, uStart = 0, uWidth = 1) {
+// uStart/uWidth are cylindrical UV coords [0,1] across the full arc.
+// vStart/vHeight crop the RTT vertically so each monitor's content aspect matches its physical aspect.
+// The shader converts cylindrical u → perspective u using halfArc so the ocean image is undistorted.
+function createMonitor(angle_rad, thetaStep_rad, angle_deg, uStart = 0, uWidth = 1, vStart = 0, vHeight = 1) {
   const g = new THREE.Group();
   const body = new THREE.Mesh(new THREE.BoxGeometry(mW, mH, D), matBezel);
   body.castShadow = body.receiveShadow = true;
@@ -265,20 +268,33 @@ function createMonitor(angle_rad, thetaStep_rad, angle_deg, uStart = 0, uWidth =
     uniforms: {
       map: { value: oceanRTT.texture },
       uStart: { value: uStart }, uWidth: { value: uWidth },
-      uBloomStrength: oceanBloomStrengthUniform, uBloomRadius: oceanBloomRadiusUniform
+      vStart: { value: vStart }, vHeight: { value: vHeight },
+      halfArc: oceanHalfArcUniform,
+      uBloomStrength: oceanBloomStrengthUniform, uBloomRadius: oceanBloomRadiusUniform,
+      uExposure: oceanExposureUniform
     },
     vertexShader: `varying vec2 vUv;
       void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
     fragmentShader: `uniform sampler2D map;
-      uniform float uStart, uWidth, uBloomStrength, uBloomRadius;
+      uniform float uStart, uWidth, vStart, vHeight, halfArc, uBloomStrength, uBloomRadius, uExposure;
       varying vec2 vUv;
       vec3 tap(vec2 uv) { return texture2D(map, uv).rgb; }
       vec3 linearToSRGB(vec3 c) {
         return mix(c * 12.92, 1.055 * pow(clamp(c, 0.0, 1.0), vec3(0.41667)) - 0.055,
                    step(vec3(0.0031308), c));
       }
+      vec3 acesFilmic(vec3 c) {
+        c *= uExposure / 0.6; // match THREE.js ACESFilmicToneMapping which internally divides by 0.6
+        vec3 a = vec3(0.59719*c.r+0.35458*c.g+0.04823*c.b, 0.07600*c.r+0.90834*c.g+0.01566*c.b, 0.02840*c.r+0.13383*c.g+0.83777*c.b);
+        vec3 n = a*(a+0.0245786)-0.000090537, d = a*(0.983729*a+0.4329510)+0.238081; a = n/d;
+        return clamp(vec3(1.60475*a.r-0.53108*a.g-0.07367*a.b, -0.10208*a.r+1.10813*a.g-0.00605*a.b, -0.00327*a.r-0.07276*a.g+1.07602*a.b), 0.0, 1.0);
+      }
       void main() {
-        vec2 uv = vec2(uStart + vUv.x * uWidth, vUv.y);
+        // Cylindrical u → perspective u: gives each monitor equal angular width with correct perspective
+        float u_cyl = uStart + vUv.x * uWidth;
+        float angle = (u_cyl - 0.5) * 2.0 * halfArc;
+        float u_persp = 0.5 + tan(angle) / (2.0 * tan(halfArc));
+        vec2 uv = vec2(u_persp, vStart + vUv.y * vHeight);
         vec3 base = tap(uv);
         float rx = uBloomRadius / 2048.0, ry = uBloomRadius / 512.0;
         vec3 bloom = base
@@ -289,7 +305,7 @@ function createMonitor(angle_rad, thetaStep_rad, angle_deg, uStart = 0, uWidth =
           + tap(uv+vec2(-rx*28., 0.)) + tap(uv+vec2( rx*28., 0.))
           + tap(uv+vec2(  0., -ry*28.)) + tap(uv+vec2(  0.,  ry*28.));
         bloom /= 13.0;
-        gl_FragColor = vec4(linearToSRGB(base + bloom * uBloomStrength), 1.0);
+        gl_FragColor = vec4(linearToSRGB(acesFilmic(base + bloom * uBloomStrength)), 1.0);
       }`,
     toneMapped: false
   });
@@ -409,21 +425,42 @@ function buildLayout(N, R_back_m, elev_m) {
   const centerY = elev_m + mH / 2;
   const thetaStep = 2 * Math.atan(mW / (2 * R_front));
   const totalArc = N * thetaStep;
-  const halfHtan = oceanCamera.aspect * Math.tan(THREE.MathUtils.degToRad(oceanCamera.fov / 2));
+
+  // Update ocean camera to cover the total arc horizontally.
+  // Ocean camera aspect = OCEAN_W / OCEAN_H (always 4:1).
+  const halfArc = totalArc / 2;
+  // tan(halfArc) approaches infinity as halfArc → 90° (arc → 180°), compressing
+  // the entire panorama to a tiny center strip on all monitors.  Beyond 90° it
+  // flips negative and the camera collapses to 10° FOV (all-white image).
+  // Cap at 60° (π/3): tan(60°) ≈ 1.73 keeps the ocean camera at a reasonable
+  // ~47° vertical FOV and spreads the panorama naturally across all monitors.
+  // Configs with halfArc < 60° (N≤5 for typical monitors) are unaffected.
+  const safeHalfArc = Math.min(halfArc, Math.PI / 3);
+  oceanHalfArcUniform.value = safeHalfArc;
+  const hHalfTan = Math.tan(safeHalfArc);
+  const vHalfTan = hHalfTan / (OCEAN_W / OCEAN_H);
+  oceanCamera.fov = Math.min(160, Math.max(10, THREE.MathUtils.radToDeg(2 * Math.atan(vHalfTan))));
+  oceanCamera.updateProjectionMatrix();
+
+  // Cylindrical UV: every monitor gets 1/N of the RTT width → equal angular slice.
+  // vHeight is sized so the sampled RTT region matches the monitor's physical aspect ratio.
+  // vStart centres the crop vertically (horizon at monitor centre).
+  const uW = 1.0 / N;
+  const rawVH = uW * (OCEAN_W / OCEAN_H) * (mH / mW);
+  const vH = Math.min(rawVH, 1.0);
+  const vS = 0.5 - vH / 2;
 
   for (let i = 0; i < N; i++) {
     const offset = i - (N - 1) / 2;
     const angle = offset * thetaStep;
     const angleDeg = angle * 180 / Math.PI;
-    const uLeft = 0.5 + Math.tan(angle - thetaStep / 2) / (2 * halfHtan);
-    const uRight = 0.5 + Math.tan(angle + thetaStep / 2) / (2 * halfHtan);
-    const mon = createMonitor(angle, thetaStep, angleDeg, uLeft, uRight - uLeft);
+    const uLeft = i / N;
+    const mon = createMonitor(angle, thetaStep, angleDeg, uLeft, uW, vS, vH);
     mon.position.set(R_ctr * Math.sin(angle), centerY, -R_ctr * Math.cos(angle));
     mon.rotation.y = -angle;
     monitorGroup.add(mon);
   }
 
-  const halfArc = totalArc / 2;
   const arcPts = Array.from({ length: 129 }, (_, s) => {
     const a = -halfArc + (s / 128) * totalArc;
     return new THREE.Vector3(R_front * Math.sin(a), 0.004, -R_front * Math.cos(a));
