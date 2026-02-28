@@ -85,6 +85,7 @@ distLabelObj.position.set(0, 1.0, -0.5);
 scene.add(distLabelObj);
 
 let collisionHelpers = [];
+let wallBoxes = []; // Box3 volumes for room walls + ceiling, computed after room loads
 
 // Green layout-depth line (console front → monitor back)
 const depthSegsGeo = new THREE.BufferGeometry();
@@ -154,6 +155,52 @@ Promise.all([loadFBX('NavSimCentralConsole.fbx'), loadFBX('NavSimConsole.fbx')])
     sides.forEach((s, i) => { placeOnFloor(s, sideXCenters[i], sideTZ); consoleGroup.add(s); });
     updateConsoleGroupZ();
   }).catch(err => console.error('Console load error:', err));
+
+// Room model (SketchUp FBX export)
+// Room is a fixed physical space — positioned once at load, never moves.
+let roomModel = null;
+const ROOM_WALL_THICK = 0.23;  // 23 cm (local 640→617 east, -557→-534 north)
+
+loadFBX('RoomModel.fbx').then(fbx => {
+  fbx.scale.setScalar(0.01);
+  fbx.traverse(child => {
+    if (child.isMesh) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+    }
+  });
+  roomModel = fbx;
+
+  // Position room once based on default console bounds (maxX=1.600, minZ=-1.247):
+  //   east inner wall  = 51 cm right of rightmost console
+  //   north inner wall = 126 cm behind consoles' back
+  const bb = new THREE.Box3().setFromObject(roomModel);
+  const eastInnerX  = 1.600 + 0.51;   // 2.110 m
+  const northInnerZ = -1.247 - 1.26;  // -2.507 m
+  roomModel.position.set(
+    (eastInnerX + ROOM_WALL_THICK) - bb.max.x,
+    -bb.min.y,
+    (northInnerZ - ROOM_WALL_THICK) - bb.min.z
+  );
+  scene.add(roomModel);
+
+  // Compute static wall collision boxes (room never moves)
+  roomModel.updateWorldMatrix(true, true);
+  const rb = new THREE.Box3().setFromObject(roomModel);
+  const WT = ROOM_WALL_THICK;
+  wallBoxes = [
+    new THREE.Box3(new THREE.Vector3(rb.min.x, rb.min.y, rb.min.z),
+                    new THREE.Vector3(rb.max.x, rb.max.y, rb.min.z + WT)),  // North
+    new THREE.Box3(new THREE.Vector3(rb.min.x, rb.min.y, rb.max.z - WT),
+                    new THREE.Vector3(rb.max.x, rb.max.y, rb.max.z)),       // South
+    new THREE.Box3(new THREE.Vector3(rb.max.x - WT, rb.min.y, rb.min.z),
+                    new THREE.Vector3(rb.max.x, rb.max.y, rb.max.z)),       // East
+    new THREE.Box3(new THREE.Vector3(rb.min.x, rb.min.y, rb.min.z),
+                    new THREE.Vector3(rb.min.x + WT, rb.max.y, rb.max.z)),  // West
+    new THREE.Box3(new THREE.Vector3(rb.min.x, rb.max.y - WT, rb.min.z),
+                    new THREE.Vector3(rb.max.x, rb.max.y, rb.max.z)),       // Ceiling
+  ];
+}).catch(err => console.error('Room model load error:', err));
 
 // Materials
 const matBezel = new THREE.MeshStandardMaterial({ color: 0x1a1a20, roughness: 0.45, metalness: 0.65 });
@@ -809,7 +856,14 @@ function getConsoleDist() { return parseFloat(document.getElementById('cdist-num
 function checkCollisions() {
   collisionHelpers.forEach(h => scene.remove(h));
   collisionHelpers = [];
-  if (consoleGroup.children.length === 0) return;
+
+  // Skip if toggle is off
+  if (!document.getElementById('opt-collision').checked) {
+    document.getElementById('collision-warn').classList.remove('show');
+    return;
+  }
+  if (consoleGroup.children.length === 0 && monitorGroup.children.length === 0) return;
+
   consoleGroup.updateWorldMatrix(true, true);
   monitorGroup.updateWorldMatrix(true, true);
   const monOBBs = monitorGroup.children.map(mon => {
@@ -821,6 +875,8 @@ function checkCollisions() {
   });
   let hasCollision = false;
   const hitMonitors = new Set();
+
+  // Console vs monitor collision
   consoleGroup.children.forEach(obj => {
     const cb = new THREE.Box3().setFromObject(obj);
     const hits = monOBBs.filter(({ obb }) => obb.intersectsBox3(cb));
@@ -832,6 +888,21 @@ function checkCollisions() {
       hits.forEach(({ mon }) => hitMonitors.add(mon));
     }
   });
+
+  // Wall vs monitor collision
+  if (wallBoxes.length > 0) {
+    monOBBs.forEach(({ obb, mon }) => {
+      for (const wallBox of wallBoxes) {
+        if (obb.intersectsBox3(wallBox)) {
+          hasCollision = true;
+          hitMonitors.add(mon);
+          break; // one wall hit is enough per monitor
+        }
+      }
+    });
+  }
+
+  // Red helpers for all colliding monitors
   hitMonitors.forEach(mon => {
     const h = new THREE.Box3Helper(new THREE.Box3().setFromObject(mon), 0xff2020);
     h.material.depthTest = false;
@@ -870,10 +941,29 @@ function updateConsoleGroupZ() {
   checkCollisions();
 }
 
+function applyDimLinesVisibility() {
+  const show = document.getElementById('opt-dim-lines').checked;
+  // Yellow dimension lines & labels (CSS2DRenderer uses traverse, not
+  // traverseVisible, so we must set visible on each CSS2DObject directly)
+  dimGroup.visible = show;
+  dimGroup.traverse(c => { c.visible = show; });
+  // Orange distance line & label
+  distLine.visible = show;
+  distLabelObj.visible = show;
+  // Green layout-depth line & label
+  depthSegs.visible = show;
+  depthLabelObj.visible = show;
+  // Arc objects: horizon line, horizon label, arc lines, FOV lines
+  arcObjects.forEach(o => { o.visible = show; });
+  // Angle labels on each monitor
+  monitorGroup.traverse(c => { if (c.isCSS2DObject) c.visible = show; });
+}
+
 function refresh() {
   buildLayout(getN(), getR(), getElev());
   updateConsoleGroupZ();
   updateCostLabel();
+  applyDimLinesVisibility();
   if (topActive) { applyTopViewToSceneObjects(); fitTopCam(); }
 }
 
@@ -895,6 +985,32 @@ function syncPair(numId, rngId, cb) {
 syncPair('r-num', 'r-rng', refresh);
 syncPair('elev-num', 'elev-rng', refresh);
 syncPair('cdist-num', 'cdist-rng', updateConsoleGroupZ);
+
+// Options toggles
+document.getElementById('opt-cons-transp').addEventListener('change', e => {
+  const transparent = e.target.checked;
+  consoleGroup.traverse(c => {
+    if (c.isMesh && c.material) {
+      (Array.isArray(c.material) ? c.material : [c.material]).forEach(m => {
+        m.transparent = transparent;
+        m.opacity = transparent ? 0.45 : 1;
+        m.needsUpdate = true;
+      });
+    }
+  });
+});
+
+document.getElementById('opt-dim-lines').addEventListener('change', applyDimLinesVisibility);
+
+document.getElementById('opt-collision').addEventListener('change', () => {
+  if (document.getElementById('opt-collision').checked) {
+    checkCollisions();
+  } else {
+    collisionHelpers.forEach(h => scene.remove(h));
+    collisionHelpers = [];
+    document.getElementById('collision-warn').classList.remove('show');
+  }
+});
 
 // Monitor model loader
 let currentMonitorPrice = 0;
