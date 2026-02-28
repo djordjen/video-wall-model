@@ -407,8 +407,8 @@ input[type="range"]::-webkit-slider-thumb {
   line-height: 1.5;
 }
 
-/* Monitor model select */
-#monitor-model-select {
+/* Panel select dropdowns */
+#panel select {
   width: 100%;
   padding: 8px 10px;
   background: #111e2e;
@@ -426,11 +426,11 @@ input[type="range"]::-webkit-slider-thumb {
   padding-right: 28px;
 }
 
-#monitor-model-select:focus {
+#panel select:focus {
   border-color: #3a8acd;
 }
 
-#monitor-model-select option {
+#panel select option {
   background: #0d1826;
   color: #dff0ff;
 }

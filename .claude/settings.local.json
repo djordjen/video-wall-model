@@ -12,7 +12,8 @@
       "WebFetch(domain:github.com)",
       "Bash(git add Readme.md jsm/objects/Water.js video-wall-model-webgl.html video-wall-model-webgl.js serve_nocache.py .claude/launch.json)",
       "Bash(git commit:*)",
-      "Bash(netstat -ano)"
+      "Bash(netstat -ano)",
+      "WebFetch(domain:n8n.moltce.net)"
     ]
   }
 }

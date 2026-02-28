@@ -1215,6 +1215,78 @@ fetch('https://n8n.moltce.net/webhook/0712ce49-6bcb-4e42-a1ef-ae98b34e240a')
     document.getElementById('monitor-model-select').innerHTML = '<option value="">Failed to load models</option>';
   });
 
+// ── Layout Presets ────────────────────────────────────────────────────────
+fetch('https://n8n.moltce.net/webhook/bc46ce2e-82f8-4cfb-856c-cf23015be174')
+  .then(r => r.json())
+  .then(presets => {
+    const sel = document.getElementById('preset-select');
+    sel.innerHTML = '<option value="">— Select a preset —</option>';
+    presets.forEach((p, i) => {
+      const opt = document.createElement('option');
+      opt.value = i;
+      opt.textContent = p.name;
+      sel.appendChild(opt);
+    });
+    sel.addEventListener('change', () => {
+      if (sel.value === '') return;
+      const p = presets[parseInt(sel.value)];
+
+      // Monitor count
+      const cntRadio = document.querySelector(`input[name="cnt"][value="${p.n}"]`);
+      if (cntRadio) cntRadio.checked = true;
+
+      // Numeric + range pairs
+      const mapping = [
+        ['r',    'r-num',    'r-rng'],
+        ['elev', 'elev-num', 'elev-rng'],
+        ['lx',   'lx-num',   'lx-rng'],
+        ['lz',   'lz-num',   'lz-rng'],
+        ['lr',   'lr-num',   'lr-rng'],
+      ];
+      mapping.forEach(([key, numId, rngId]) => {
+        if (p[key] !== undefined) {
+          document.getElementById(numId).value = p[key];
+          document.getElementById(rngId).value = p[key];
+        }
+      });
+
+      // Console distance (preset uses "dist", UI uses "cdist")
+      if (p.dist !== undefined) {
+        document.getElementById('cdist-num').value = p.dist;
+        document.getElementById('cdist-rng').value = p.dist;
+      }
+
+      // Monitor model
+      if (p.model !== undefined) {
+        const modelSel = document.getElementById('monitor-model-select');
+        const idx = Math.max(0, Math.min(modelSel.options.length - 1, parseInt(p.model) || 0));
+        modelSel.value = idx;
+        modelSel.dispatchEvent(new Event('change'));
+      }
+
+      // Orientation
+      if (p.orient) {
+        const oRadio = document.querySelector(`input[name="orient"][value="${p.orient}"]`);
+        if (oRadio && !oRadio.checked) {
+          oRadio.checked = true;
+          oRadio.dispatchEvent(new Event('change'));
+        } else if (oRadio && oRadio.checked) {
+          // Model already triggers refresh via dispatchEvent above;
+          // if orientation didn't change we still need a refresh
+          refresh();
+        }
+      } else {
+        refresh();
+      }
+      updateLayoutPosition();
+      updateConsoleGroupZ();
+    });
+  })
+  .catch(() => {
+    document.getElementById('preset-select').innerHTML =
+      '<option value="">Failed to load presets</option>';
+  });
+
 // Environment sliders
 function wireEnvSlider(numId, rngId, cb) {
   const num = document.getElementById(numId), rng = document.getElementById(rngId);
