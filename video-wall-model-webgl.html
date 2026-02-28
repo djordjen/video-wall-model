@@ -21,6 +21,46 @@
       </div>
     </div>
 
+    <div class="section-title">Monitor Specifications</div>
+
+    <div class="field">
+      <div class="field-label">Monitor Model</div>
+      <select id="monitor-model-select">
+        <option value="">Loading…</option>
+      </select>
+    </div>
+
+    <div class="info-box">
+      <div class="info-row">
+        <span class="il">Size</span>
+        <span class="iv" id="spec-size">—</span>
+      </div>
+      <div class="info-row">
+        <span class="il">Orientation</span>
+        <span class="iv" id="spec-orient">Portrait</span>
+      </div>
+      <div class="info-row">
+        <span class="il">Width</span>
+        <span class="iv" id="spec-width">—</span>
+      </div>
+      <div class="info-row">
+        <span class="il">Height</span>
+        <span class="iv" id="spec-height">—</span>
+      </div>
+      <div class="info-row">
+        <span class="il">Depth</span>
+        <span class="iv" id="spec-depth">—</span>
+      </div>
+      <div class="info-row">
+        <span class="il">Bezel</span>
+        <span class="iv" id="spec-bezel">—</span>
+      </div>
+      <div class="info-row">
+        <span class="il">Link</span>
+        <span class="iv" id="spec-link">—</span>
+      </div>
+    </div>
+
     <div class="section-title">Display Configuration</div>
 
     <div class="field">
@@ -71,7 +111,7 @@
     </div>
 
     <div class="warning-box" id="collision-warn">
-      ⚠ Consoles intersect with monitors!
+      ⚠ Collision detected
     </div>
 
     <div class="section-title collapsible" onclick="toggleSection(this)">Arc Information <span
@@ -101,10 +141,6 @@
         </div>
       </div>
 
-      <div class="warning-box" id="warn-box">
-        ⚠ Arc exceeds 180°. Increase radius or reduce monitor count.
-        Minimum radius for current count is shown above.
-      </div>
     </div>
 
     <div class="section-title collapsible" onclick="toggleSection(this)">Dimensions <span
@@ -144,46 +180,6 @@
       <div class="cam-btn" id="btn-top" onclick="setCam('top')">Top View</div>
     </div>
     <div class="hint" id="cam-hint">Left-drag to orbit &nbsp;·&nbsp; Scroll to zoom &nbsp;·&nbsp; Right-drag to pan
-    </div>
-
-    <div class="section-title">Monitor Specifications</div>
-
-    <div class="field">
-      <div class="field-label">Monitor Model</div>
-      <select id="monitor-model-select">
-        <option value="">Loading…</option>
-      </select>
-    </div>
-
-    <div class="info-box">
-      <div class="info-row">
-        <span class="il">Size</span>
-        <span class="iv" id="spec-size">—</span>
-      </div>
-      <div class="info-row">
-        <span class="il">Orientation</span>
-        <span class="iv" id="spec-orient">Portrait</span>
-      </div>
-      <div class="info-row">
-        <span class="il">Width</span>
-        <span class="iv" id="spec-width">—</span>
-      </div>
-      <div class="info-row">
-        <span class="il">Height</span>
-        <span class="iv" id="spec-height">—</span>
-      </div>
-      <div class="info-row">
-        <span class="il">Depth</span>
-        <span class="iv" id="spec-depth">—</span>
-      </div>
-      <div class="info-row">
-        <span class="il">Bezel</span>
-        <span class="iv" id="spec-bezel">—</span>
-      </div>
-      <div class="info-row">
-        <span class="il">Link</span>
-        <span class="iv" id="spec-link">—</span>
-      </div>
     </div>
 
     <div class="section-title collapsible" onclick="toggleSection(this)">Options <span

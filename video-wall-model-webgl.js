@@ -603,7 +603,6 @@ function buildLayout(N, R_back_m, elev_m) {
   document.getElementById('i-mh').textContent = fmtCm(mH);
   document.getElementById('i-th').textContent = fmtCm(elev_m + mH);
   document.getElementById('i-arc').classList.toggle('warn', over180);
-  document.getElementById('warn-box').classList.toggle('show', over180);
 
   rebuildDimLines(N, R_back_m, elev_m, thetaStep, totalArc);
 }
