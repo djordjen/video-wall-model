@@ -247,6 +247,28 @@ body {
   background: #6ac4f4;
 }
 
+/* Layout reset button */
+.layout-reset-btn {
+  width: 100%;
+  padding: 7px 0;
+  background: #111e2e;
+  border: 1px solid #1e3a5a;
+  border-radius: 6px;
+  color: #4a6a8a;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.layout-reset-btn:hover {
+  background: #122a48;
+  border-color: #3a8acd;
+  color: #6ac4f4;
+}
+
 /* Radius */
 .radius-row {
   display: flex;

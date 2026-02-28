@@ -110,6 +110,37 @@
       </div>
     </div>
 
+    <div class="section-title">Layout Position</div>
+
+    <div class="field">
+      <div class="field-label">Shift Left / Right (X)</div>
+      <div class="radius-row">
+        <input type="number" id="lx-num" value="0" min="-300" max="300" step="1" />
+        <span class="unit">cm</span>
+        <input type="range" id="lx-rng" value="0" min="-300" max="300" step="1" />
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Shift Forward / Back (Z)</div>
+      <div class="radius-row">
+        <input type="number" id="lz-num" value="0" min="-300" max="300" step="1" />
+        <span class="unit">cm</span>
+        <input type="range" id="lz-rng" value="0" min="-300" max="300" step="1" />
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Rotation</div>
+      <div class="radius-row">
+        <input type="number" id="lr-num" value="0" min="-90" max="90" step="0.5" />
+        <span class="unit">°</span>
+        <input type="range" id="lr-rng" value="0" min="-90" max="90" step="0.5" />
+      </div>
+    </div>
+
+    <button id="layout-reset-btn" class="layout-reset-btn" onclick="resetLayoutPosition()">Reset Position</button>
+
     <div class="warning-box" id="collision-warn">
       ⚠ Collision detected
     </div>

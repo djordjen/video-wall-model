@@ -64,11 +64,16 @@ const opRing = new THREE.Mesh(
 );
 opRing.rotation.x = -Math.PI / 2;
 opRing.position.y = 0.003;
-scene.add(opRing);
+
+// Layout group — holds monitors + consoles + dimension helpers.
+// Moving / rotating this group repositions the entire layout in the room.
+const layoutGroup = new THREE.Group();
+scene.add(layoutGroup);
+layoutGroup.add(opRing);
 
 // Console group
 const consoleGroup = new THREE.Group();
-scene.add(consoleGroup);
+layoutGroup.add(consoleGroup);
 let consoleBackZLocal = 0, consoleFrontZLocal = 0;
 
 // Orange distance line (console back → monitor front)
@@ -76,13 +81,13 @@ const distLineGeo = new THREE.BufferGeometry();
 distLineGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, -1], 3));
 const distLine = new THREE.Line(distLineGeo,
   new THREE.LineBasicMaterial({ color: 0xff8800, depthTest: false, transparent: true, opacity: 0.95 }));
-scene.add(distLine);
+layoutGroup.add(distLine);
 const distLabelDiv = document.createElement('div');
 distLabelDiv.className = 'dist-label';
 distLabelDiv.textContent = 'dist —';
 const distLabelObj = new CSS2DObject(distLabelDiv);
 distLabelObj.position.set(0, 1.0, -0.5);
-scene.add(distLabelObj);
+layoutGroup.add(distLabelObj);
 
 let collisionHelpers = [];
 let wallBoxes = []; // Box3 volumes for room walls + ceiling, computed after room loads
@@ -93,12 +98,12 @@ depthSegsGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float
 const depthSegs = new THREE.LineSegments(depthSegsGeo,
   new THREE.LineBasicMaterial({ color: 0x40c060, depthTest: false, transparent: true, opacity: 0.9 }));
 depthSegs.renderOrder = 100;
-scene.add(depthSegs);
+layoutGroup.add(depthSegs);
 const depthLabelDiv = document.createElement('div');
 depthLabelDiv.className = 'depth-label';
 depthLabelDiv.textContent = 'Layout Depth —';
 const depthLabelObj = new CSS2DObject(depthLabelDiv);
-scene.add(depthLabelObj);
+layoutGroup.add(depthLabelObj);
 
 // Light-blue wall clearance lines (console → room walls)
 let eastWallInnerX = NaN;
@@ -419,7 +424,7 @@ function createMonitor(angle_rad, thetaStep_rad, angle_deg, uStart = 0, uWidth =
 
 // Dimension lines
 const dimGroup = new THREE.Group();
-scene.add(dimGroup);
+layoutGroup.add(dimGroup);
 const DIM_COL = 0xf0d046;
 const dimSolidMat = new THREE.LineBasicMaterial({ color: DIM_COL, depthTest: false, transparent: true, opacity: 0.95 });
 const dimFaintMat = new THREE.LineBasicMaterial({ color: DIM_COL, depthTest: false, transparent: true, opacity: 0.28 });
@@ -491,11 +496,11 @@ function rebuildDimLines(N, R_back_m, elev_m, thetaStep, totalArc) {
 
 // Layout
 let monitorGroup = new THREE.Group();
-scene.add(monitorGroup);
+layoutGroup.add(monitorGroup);
 let arcObjects = [];
 
 function clearArc() {
-  arcObjects.forEach(o => { if (o.isCSS2DObject && o.element) o.element.remove(); scene.remove(o); });
+  arcObjects.forEach(o => { if (o.isCSS2DObject && o.element) o.element.remove(); layoutGroup.remove(o); });
   arcObjects = [];
 }
 
@@ -553,7 +558,7 @@ function buildLayout(N, R_back_m, elev_m) {
   });
   const arcLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(arcPts),
     new THREE.LineBasicMaterial({ color: 0x2a6a9a, transparent: true, opacity: 0.5 }));
-  scene.add(arcLine); arcObjects.push(arcLine);
+  layoutGroup.add(arcLine); arcObjects.push(arcLine);
 
   const fovMat = new THREE.LineBasicMaterial({ color: 0x1a4a7a, transparent: true, opacity: 0.35 });
   [-halfArc, halfArc].forEach(ang => {
@@ -561,7 +566,7 @@ function buildLayout(N, R_back_m, elev_m) {
       new THREE.Vector3(0, 0.004, 0),
       new THREE.Vector3(R_front * Math.sin(ang), 0.004, -R_front * Math.cos(ang))
     ]), fovMat);
-    scene.add(fovLine); arcObjects.push(fovLine);
+    layoutGroup.add(fovLine); arcObjects.push(fovLine);
   });
 
   const backPts = Array.from({ length: 129 }, (_, s) => {
@@ -570,7 +575,7 @@ function buildLayout(N, R_back_m, elev_m) {
   });
   const backLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(backPts),
     new THREE.LineBasicMaterial({ color: 0x1a3a5a, transparent: true, opacity: 0.3 }));
-  scene.add(backLine); arcObjects.push(backLine);
+  layoutGroup.add(backLine); arcObjects.push(backLine);
 
   const horizLineHalfW = R_front * Math.sin(halfArc) + Math.cos(halfArc) * W / 2 + 0.40;
   const horizLine3D = new THREE.Line(new THREE.BufferGeometry().setFromPoints([
@@ -578,14 +583,14 @@ function buildLayout(N, R_back_m, elev_m) {
     new THREE.Vector3(horizLineHalfW, centerY, -R_front)
   ]), new THREE.LineBasicMaterial({ color: 0x80e0f0, depthTest: false, transparent: true, opacity: 0.70 }));
   horizLine3D.renderOrder = 80;
-  scene.add(horizLine3D); arcObjects.push(horizLine3D);
+  layoutGroup.add(horizLine3D); arcObjects.push(horizLine3D);
 
   const hDiv = document.createElement('div');
   hDiv.className = 'horizon-label';
   hDiv.textContent = `horizon  ${fmtCm(centerY)}`;
   const hLbl = new CSS2DObject(hDiv);
   hLbl.position.set(-horizLineHalfW - 0.05, centerY, -R_front);
-  scene.add(hLbl); arcObjects.push(hLbl);
+  layoutGroup.add(hLbl); arcObjects.push(hLbl);
 
   const θ_outer = ((N - 1) / 2) * thetaStep;
   const halfChord = R_front * Math.sin(θ_outer) + Math.cos(θ_outer) * mW / 2;
@@ -858,6 +863,10 @@ window.openShareDialog = function () {
   params.set('elev', document.getElementById('elev-num').value);
   params.set('cdist', document.getElementById('cdist-num').value);
   params.set('model', document.getElementById('monitor-model-select').value);
+  const lx = document.getElementById('lx-num').value, lz = document.getElementById('lz-num').value, lr = document.getElementById('lr-num').value;
+  params.set('lx', lx);
+  params.set('lz', lz);
+  params.set('lr', lr);
   document.getElementById('share-url').value = location.origin + location.pathname + '?' + params;
   const sel = document.getElementById('monitor-model-select');
   const orient = params.get('orient');
@@ -868,6 +877,9 @@ window.openShareDialog = function () {
     ['Elevation', params.get('elev') + ' cm'],
     ['Distance to central monitor', params.get('cdist') + ' cm'],
     ['Monitor model', sel.options[sel.selectedIndex]?.text || '—'],
+    ['Shift X', lx + ' cm'],
+    ['Shift Z', lz + ' cm'],
+    ['Rotation', lr + '°'],
   ].map(([k, v]) => `<div class="share-row"><span>${k}</span><span>${v}</span></div>`).join('');
   document.getElementById('share-copy-btn').textContent = 'Copy Link';
   document.getElementById('share-backdrop').classList.add('open');
@@ -902,6 +914,18 @@ function getN()           { return parseInt(document.querySelector('input[name="
 function getR()           { return parseFloat(document.getElementById('r-num').value) / 100; }
 function getElev()        { return parseFloat(document.getElementById('elev-num').value) / 100; }
 function getConsoleDist() { return parseFloat(document.getElementById('cdist-num').value) / 100; }
+function getLayoutX()     { return parseFloat(document.getElementById('lx-num').value) || 0; }
+function getLayoutZ()     { return parseFloat(document.getElementById('lz-num').value) || 0; }
+function getLayoutRot()   { return parseFloat(document.getElementById('lr-num').value) || 0; }
+
+function updateLayoutPosition() {
+  layoutGroup.position.x = getLayoutX() / 100;
+  layoutGroup.position.z = getLayoutZ() / 100;
+  layoutGroup.rotation.y = -getLayoutRot() * Math.PI / 180;
+  updateWallDimLines();
+  checkCollisions();
+  if (topActive) fitTopCam();
+}
 
 function checkCollisions() {
   collisionHelpers.forEach(h => scene.remove(h));
@@ -1078,6 +1102,16 @@ function syncPair(numId, rngId, cb) {
 syncPair('r-num', 'r-rng', refresh);
 syncPair('elev-num', 'elev-rng', refresh);
 syncPair('cdist-num', 'cdist-rng', updateConsoleGroupZ);
+syncPair('lx-num', 'lx-rng', updateLayoutPosition);
+syncPair('lz-num', 'lz-rng', updateLayoutPosition);
+syncPair('lr-num', 'lr-rng', updateLayoutPosition);
+
+window.resetLayoutPosition = function () {
+  ['lx-num','lx-rng','lz-num','lz-rng','lr-num','lr-rng'].forEach(id => {
+    document.getElementById(id).value = 0;
+  });
+  updateLayoutPosition();
+};
 
 // Options toggles
 document.getElementById('opt-cons-transp').addEventListener('change', e => {
@@ -1149,7 +1183,8 @@ fetch('https://n8n.moltce.net/webhook/0712ce49-6bcb-4e42-a1ef-ae98b34e240a')
       const r = document.querySelector(`input[name="cnt"][value="${urlP.get('n')}"]`);
       if (r) r.checked = true;
     }
-    [['r','r-num','r-rng'], ['elev','elev-num','elev-rng'], ['cdist','cdist-num','cdist-rng']]
+    [['r','r-num','r-rng'], ['elev','elev-num','elev-rng'], ['cdist','cdist-num','cdist-rng'],
+     ['lx','lx-num','lx-rng'], ['lz','lz-num','lz-rng'], ['lr','lr-num','lr-rng']]
       .forEach(([key, numId, rngId]) => {
         if (urlP.has(key)) {
           document.getElementById(numId).value = urlP.get(key);
@@ -1157,6 +1192,7 @@ fetch('https://n8n.moltce.net/webhook/0712ce49-6bcb-4e42-a1ef-ae98b34e240a')
         }
       });
     applyMonitorModel(models[modelIdx]);
+    updateLayoutPosition();
     if (urlP.has('orient')) {
       const r = document.querySelector(`input[name="orient"][value="${urlP.get('orient')}"]`);
       if (r && !r.checked) { r.checked = true; r.dispatchEvent(new Event('change')); }
