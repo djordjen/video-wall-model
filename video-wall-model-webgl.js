@@ -950,16 +950,29 @@ function checkCollisions() {
   let hasCollision = false;
   const hitMonitors = new Set();
 
-  // Console vs monitor collision
+  // Console vs monitor collision (use OBBs so rotation doesn't inflate bounds)
   consoleGroup.children.forEach(obj => {
-    const cb = new THREE.Box3().setFromObject(obj);
-    const hits = monOBBs.filter(({ obb }) => obb.intersectsBox3(cb));
-    if (hits.length > 0) {
+    const consOBBs = [];
+    obj.traverse(c => {
+      if (!c.isMesh) return;
+      if (!c.geometry.boundingBox) c.geometry.computeBoundingBox();
+      const o = new OBB().fromBox3(c.geometry.boundingBox);
+      o.applyMatrix4(c.matrixWorld);
+      consOBBs.push(o);
+    });
+    let objHits = [];
+    for (const co of consOBBs) {
+      for (const { obb, mon } of monOBBs) {
+        if (co.intersectsOBB(obb)) objHits.push(mon);
+      }
+    }
+    if (objHits.length > 0) {
       hasCollision = true;
+      const cb = new THREE.Box3().setFromObject(obj);
       const h = new THREE.Box3Helper(cb, 0xff2020);
       h.material.depthTest = false;
       scene.add(h); collisionHelpers.push(h);
-      hits.forEach(({ mon }) => hitMonitors.add(mon));
+      objHits.forEach(mon => hitMonitors.add(mon));
     }
   });
 
