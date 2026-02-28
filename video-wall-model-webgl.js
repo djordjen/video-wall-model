@@ -315,7 +315,7 @@ if (oceanSkyUniforms['cloudCoverage']) oceanSkyUniforms['cloudCoverage'].value =
 if (oceanSkyUniforms['cloudDensity'])  oceanSkyUniforms['cloudDensity'].value  = 0.90;
 if (oceanSkyUniforms['cloudElevation']) oceanSkyUniforms['cloudElevation'].value = 0.70;
 
-const oceanEnvParams = { elevation: 2, azimuth: 180, exposure: 0.10 };
+const oceanEnvParams = { elevation: 21.5, azimuth: 180, exposure: 0.08 };
 const oceanExposureUniform = { value: oceanEnvParams.exposure };
 const oceanBloomStrengthUniform = { value: 0.0 };
 const oceanBloomRadiusUniform = { value: 1.0 };
