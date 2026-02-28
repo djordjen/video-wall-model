@@ -726,6 +726,20 @@ input[type="range"]::-webkit-slider-thumb {
   text-shadow: 0 0 6px rgba(64, 192, 96, 0.35);
 }
 
+.wall-dim-label {
+  background: rgba(6, 12, 20, 0.82);
+  border: 1px solid rgba(96, 200, 255, 0.55);
+  color: #60c8ff;
+  padding: 2px 7px;
+  font-size: 10px;
+  font-family: 'Consolas', 'Courier New', monospace;
+  border-radius: 3px;
+  pointer-events: none;
+  white-space: nowrap;
+  letter-spacing: 0.3px;
+  text-shadow: 0 0 6px rgba(96, 200, 255, 0.35);
+}
+
 /* ── Top-view print-ready overrides ──────────────────────────────────────── */
 body.top-view #overlay {
   color: #333;
@@ -793,6 +807,13 @@ body.top-view .dist-label {
 }
 
 body.top-view .depth-label {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(0, 0, 0, 0.4);
+  color: #111;
+  text-shadow: none;
+}
+
+body.top-view .wall-dim-label {
   background: rgba(255, 255, 255, 0.92);
   border-color: rgba(0, 0, 0, 0.4);
   color: #111;

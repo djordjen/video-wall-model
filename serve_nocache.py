@@ -1,6 +1,8 @@
 """Simple HTTP server with aggressive no-cache headers for development."""
 import http.server
 import sys
+import os
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):

@@ -100,6 +100,40 @@ depthLabelDiv.textContent = 'Layout Depth —';
 const depthLabelObj = new CSS2DObject(depthLabelDiv);
 scene.add(depthLabelObj);
 
+// Light-blue wall clearance lines (console → room walls)
+let eastWallInnerX = NaN;
+let northWallInnerZ = NaN;
+const WALL_DIM_COL = 0x60c8ff;
+const wallDimMat = new THREE.LineBasicMaterial({ color: WALL_DIM_COL, depthTest: false, transparent: true, opacity: 0.9 });
+
+// Right-side of consoles → east wall
+const wallRightSegsGeo = new THREE.BufferGeometry();
+wallRightSegsGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(18), 3));
+const wallRightSegs = new THREE.LineSegments(wallRightSegsGeo, wallDimMat);
+wallRightSegs.renderOrder = 100;
+wallRightSegs.visible = false;
+scene.add(wallRightSegs);
+const wallRightLabelDiv = document.createElement('div');
+wallRightLabelDiv.className = 'wall-dim-label';
+wallRightLabelDiv.textContent = '—';
+const wallRightLabelObj = new CSS2DObject(wallRightLabelDiv);
+wallRightLabelObj.visible = false;
+scene.add(wallRightLabelObj);
+
+// Back-side of consoles → north wall
+const wallBackSegsGeo = new THREE.BufferGeometry();
+wallBackSegsGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(18), 3));
+const wallBackSegs = new THREE.LineSegments(wallBackSegsGeo, wallDimMat);
+wallBackSegs.renderOrder = 100;
+wallBackSegs.visible = false;
+scene.add(wallBackSegs);
+const wallBackLabelDiv = document.createElement('div');
+wallBackLabelDiv.className = 'wall-dim-label';
+wallBackLabelDiv.textContent = '—';
+const wallBackLabelObj = new CSS2DObject(wallBackLabelDiv);
+wallBackLabelObj.visible = false;
+scene.add(wallBackLabelObj);
+
 // Console FBX loading
 function loadFBX(path) {
   return new Promise((resolve, reject) => new FBXLoader().load(path, resolve, undefined, reject));
@@ -200,6 +234,11 @@ loadFBX('RoomModel.fbx').then(fbx => {
     new THREE.Box3(new THREE.Vector3(rb.min.x, rb.max.y - WT, rb.min.z),
                     new THREE.Vector3(rb.max.x, rb.max.y, rb.max.z)),       // Ceiling
   ];
+
+  // Store inner wall positions for wall-clearance dimension lines
+  eastWallInnerX  = rb.max.x - WT;   // east inner face
+  northWallInnerZ = rb.min.z + WT;   // north inner face
+  updateWallDimLines();
 }).catch(err => console.error('Room model load error:', err));
 
 // Materials
@@ -273,8 +312,8 @@ oceanSkyUniforms['rayleigh'].value = 2;
 oceanSkyUniforms['mieCoefficient'].value = 0.005;
 oceanSkyUniforms['mieDirectionalG'].value = 0.8;
 if (oceanSkyUniforms['cloudCoverage']) oceanSkyUniforms['cloudCoverage'].value = 0.40;
-if (oceanSkyUniforms['cloudDensity'])  oceanSkyUniforms['cloudDensity'].value  = 0.50;
-if (oceanSkyUniforms['cloudElevation']) oceanSkyUniforms['cloudElevation'].value = 0.50;
+if (oceanSkyUniforms['cloudDensity'])  oceanSkyUniforms['cloudDensity'].value  = 0.90;
+if (oceanSkyUniforms['cloudElevation']) oceanSkyUniforms['cloudElevation'].value = 0.70;
 
 const oceanEnvParams = { elevation: 2, azimuth: 180, exposure: 0.10 };
 const oceanExposureUniform = { value: oceanEnvParams.exposure };
@@ -941,6 +980,42 @@ function updateDepthLine() {
   if (el) el.textContent = consoleGroup.children.length > 0 ? fmtCm(consoleFrontWorldZ - monitorBackWorldZ) : '—';
 }
 
+function updateWallDimLines() {
+  const hasData = !isNaN(eastWallInnerX) && !isNaN(northWallInnerZ) && consoleGroup.children.length > 0;
+  const show = hasData && document.getElementById('opt-dim-lines').checked;
+  wallRightSegs.visible = show;
+  wallRightLabelObj.visible = show;
+  wallBackSegs.visible = show;
+  wallBackLabelObj.visible = show;
+  if (!hasData) return;
+
+  consoleGroup.updateWorldMatrix(true, true);
+  const cb = new THREE.Box3().setFromObject(consoleGroup);
+  const consoleRightX = cb.max.x;
+  const consoleBackZ  = cb.min.z;
+  const DY = 0.006, TK = 0.10;
+
+  // Right-side → east wall (line along X at console back-right corner)
+  const p1 = wallRightSegsGeo.attributes.position;
+  p1.setXYZ(0, consoleRightX, DY, consoleBackZ); p1.setXYZ(1, eastWallInnerX, DY, consoleBackZ);
+  p1.setXYZ(2, consoleRightX, DY, consoleBackZ - TK); p1.setXYZ(3, consoleRightX, DY, consoleBackZ + TK);
+  p1.setXYZ(4, eastWallInnerX, DY, consoleBackZ - TK); p1.setXYZ(5, eastWallInnerX, DY, consoleBackZ + TK);
+  p1.needsUpdate = true;
+  const rightDist = eastWallInnerX - consoleRightX;
+  wallRightLabelObj.position.set((consoleRightX + eastWallInnerX) / 2, DY + 0.12, consoleBackZ);
+  wallRightLabelDiv.textContent = `Side  ${Math.round(rightDist * 100)} cm`;
+
+  // Back-side → north wall (line along Z at console right edge)
+  const p2 = wallBackSegsGeo.attributes.position;
+  p2.setXYZ(0, consoleRightX, DY, consoleBackZ); p2.setXYZ(1, consoleRightX, DY, northWallInnerZ);
+  p2.setXYZ(2, consoleRightX - TK, DY, consoleBackZ); p2.setXYZ(3, consoleRightX + TK, DY, consoleBackZ);
+  p2.setXYZ(4, consoleRightX - TK, DY, northWallInnerZ); p2.setXYZ(5, consoleRightX + TK, DY, northWallInnerZ);
+  p2.needsUpdate = true;
+  const backDist = consoleBackZ - northWallInnerZ;
+  wallBackLabelObj.position.set(consoleRightX, DY + 0.12, (consoleBackZ + northWallInnerZ) / 2);
+  wallBackLabelDiv.textContent = `Rear  ${Math.round(backDist * 100)} cm`;
+}
+
 function updateConsoleGroupZ() {
   const R_front = getR() - D;
   consoleGroup.position.z = -R_front + getConsoleDist() - consoleBackZLocal;
@@ -950,6 +1025,7 @@ function updateConsoleGroupZ() {
   distLabelObj.position.set(0, 1.12, (conBackZ + monFrontZ) / 2);
   distLabelDiv.textContent = `dist  ${Math.round(getConsoleDist() * 100)} cm`;
   updateDepthLine();
+  updateWallDimLines();
   checkCollisions();
 }
 
@@ -965,6 +1041,12 @@ function applyDimLinesVisibility() {
   // Green layout-depth line & label
   depthSegs.visible = show;
   depthLabelObj.visible = show;
+  // Light-blue wall clearance lines & labels
+  const wallShow = show && !isNaN(eastWallInnerX) && consoleGroup.children.length > 0;
+  wallRightSegs.visible = wallShow;
+  wallRightLabelObj.visible = wallShow;
+  wallBackSegs.visible = wallShow;
+  wallBackLabelObj.visible = wallShow;
   // Arc objects: horizon line, horizon label, arc lines, FOV lines
   arcObjects.forEach(o => { o.visible = show; });
   // Angle labels on each monitor
