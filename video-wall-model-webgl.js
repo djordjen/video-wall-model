@@ -80,7 +80,7 @@ let consoleBackZLocal = 0, consoleFrontZLocal = 0;
 const distLineGeo = new THREE.BufferGeometry();
 distLineGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, -1], 3));
 const distLine = new THREE.Line(distLineGeo,
-  new THREE.LineBasicMaterial({ color: 0xff8800, depthTest: false, transparent: true, opacity: 0.95 }));
+  new THREE.LineDashedMaterial({ color: 0xff8800, depthTest: false, transparent: true, opacity: 0.95, dashSize: 0.06, gapSize: 0.03 }));
 layoutGroup.add(distLine);
 const distLabelDiv = document.createElement('div');
 distLabelDiv.className = 'dist-label';
@@ -96,7 +96,7 @@ let wallBoxes = []; // Box3 volumes for room walls + ceiling, computed after roo
 const depthSegsGeo = new THREE.BufferGeometry();
 depthSegsGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(18), 3));
 const depthSegs = new THREE.LineSegments(depthSegsGeo,
-  new THREE.LineBasicMaterial({ color: 0x40c060, depthTest: false, transparent: true, opacity: 0.9 }));
+  new THREE.LineDashedMaterial({ color: 0x40c060, depthTest: false, transparent: true, opacity: 0.9, dashSize: 0.06, gapSize: 0.03 }));
 depthSegs.renderOrder = 100;
 layoutGroup.add(depthSegs);
 const depthLabelDiv = document.createElement('div');
@@ -109,7 +109,7 @@ layoutGroup.add(depthLabelObj);
 let eastWallInnerX = NaN;
 let northWallInnerZ = NaN;
 const WALL_DIM_COL = 0x60c8ff;
-const wallDimMat = new THREE.LineBasicMaterial({ color: WALL_DIM_COL, depthTest: false, transparent: true, opacity: 0.9 });
+const wallDimMat = new THREE.LineDashedMaterial({ color: WALL_DIM_COL, depthTest: false, transparent: true, opacity: 0.9, dashSize: 0.06, gapSize: 0.03 });
 
 // Right-side of consoles → east wall
 const wallRightSegsGeo = new THREE.BufferGeometry();
@@ -426,13 +426,14 @@ function createMonitor(angle_rad, thetaStep_rad, angle_deg, uStart = 0, uWidth =
 const dimGroup = new THREE.Group();
 layoutGroup.add(dimGroup);
 const DIM_COL = 0xf0d046;
-const dimSolidMat = new THREE.LineBasicMaterial({ color: DIM_COL, depthTest: false, transparent: true, opacity: 0.95 });
-const dimFaintMat = new THREE.LineBasicMaterial({ color: DIM_COL, depthTest: false, transparent: true, opacity: 0.28 });
+const dimSolidMat = new THREE.LineDashedMaterial({ color: DIM_COL, depthTest: false, transparent: true, opacity: 0.95, dashSize: 0.06, gapSize: 0.03 });
+const dimFaintMat = new THREE.LineDashedMaterial({ color: DIM_COL, depthTest: false, transparent: true, opacity: 0.28, dashSize: 0.06, gapSize: 0.03 });
 
 function fmtCm(m) { return (m * 100).toFixed(1) + ' cm'; }
 
 function dimLine(p1, p2, mat) {
   const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([p1.clone(), p2.clone()]), mat);
+  l.computeLineDistances();
   l.renderOrder = 100;
   dimGroup.add(l);
 }
@@ -581,7 +582,8 @@ function buildLayout(N, R_back_m, elev_m) {
   const horizLine3D = new THREE.Line(new THREE.BufferGeometry().setFromPoints([
     new THREE.Vector3(-horizLineHalfW, centerY, -R_front),
     new THREE.Vector3(horizLineHalfW, centerY, -R_front)
-  ]), new THREE.LineBasicMaterial({ color: 0x80e0f0, depthTest: false, transparent: true, opacity: 0.70 }));
+  ]), new THREE.LineDashedMaterial({ color: 0x80e0f0, depthTest: false, transparent: true, opacity: 0.70, dashSize: 0.06, gapSize: 0.03 }));
+  horizLine3D.computeLineDistances();
   horizLine3D.renderOrder = 80;
   layoutGroup.add(horizLine3D); arcObjects.push(horizLine3D);
 
@@ -1010,6 +1012,7 @@ function updateDepthLine() {
   p.setXYZ(2, dx - TK, DY, consoleFrontWorldZ); p.setXYZ(3, dx + TK, DY, consoleFrontWorldZ);
   p.setXYZ(4, dx - TK, DY, monitorBackWorldZ); p.setXYZ(5, dx + TK, DY, monitorBackWorldZ);
   p.needsUpdate = true;
+  depthSegs.computeLineDistances();
   depthLabelObj.position.set(dx - 0.05, DY + 0.12, (consoleFrontWorldZ + monitorBackWorldZ) / 2);
   depthLabelDiv.textContent = `Layout Depth  ${fmtCm(consoleFrontWorldZ - monitorBackWorldZ)}`;
   const el = document.getElementById('i-layout-depth');
@@ -1037,6 +1040,7 @@ function updateWallDimLines() {
   p1.setXYZ(2, consoleRightX, DY, consoleBackZ - TK); p1.setXYZ(3, consoleRightX, DY, consoleBackZ + TK);
   p1.setXYZ(4, eastWallInnerX, DY, consoleBackZ - TK); p1.setXYZ(5, eastWallInnerX, DY, consoleBackZ + TK);
   p1.needsUpdate = true;
+  wallRightSegs.computeLineDistances();
   const rightDist = eastWallInnerX - consoleRightX;
   wallRightLabelObj.position.set((consoleRightX + eastWallInnerX) / 2, DY + 0.12, consoleBackZ);
   wallRightLabelDiv.textContent = `Side  ${Math.round(rightDist * 100)} cm`;
@@ -1047,6 +1051,7 @@ function updateWallDimLines() {
   p2.setXYZ(2, consoleRightX - TK, DY, consoleBackZ); p2.setXYZ(3, consoleRightX + TK, DY, consoleBackZ);
   p2.setXYZ(4, consoleRightX - TK, DY, northWallInnerZ); p2.setXYZ(5, consoleRightX + TK, DY, northWallInnerZ);
   p2.needsUpdate = true;
+  wallBackSegs.computeLineDistances();
   const backDist = consoleBackZ - northWallInnerZ;
   wallBackLabelObj.position.set(consoleRightX, DY + 0.12, (consoleBackZ + northWallInnerZ) / 2);
   wallBackLabelDiv.textContent = `Rear  ${Math.round(backDist * 100)} cm`;
@@ -1058,6 +1063,7 @@ function updateConsoleGroupZ() {
   const monFrontZ = -R_front, conBackZ = consoleGroup.position.z + consoleBackZLocal;
   const pos = distLineGeo.attributes.position;
   pos.setXYZ(0, 0, 1.0, conBackZ); pos.setXYZ(1, 0, 1.0, monFrontZ); pos.needsUpdate = true;
+  distLine.computeLineDistances();
   distLabelObj.position.set(0, 1.12, (conBackZ + monFrontZ) / 2);
   distLabelDiv.textContent = `dist  ${Math.round(getConsoleDist() * 100)} cm`;
   updateDepthLine();
