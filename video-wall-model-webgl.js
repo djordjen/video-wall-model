@@ -657,12 +657,24 @@ const topCam = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 200);
 let topActive = false, _topSaved = null;
 
 function fitTopCam() {
-  const box = new THREE.Box3().setFromObject(monitorGroup);
-  if (consoleGroup.children.length) box.expandByObject(consoleGroup);
+  // Anchor camera center to the room so walls never appear to shift.
+  // Expand to include monitors/consoles if they extend beyond the room.
+  let box;
+  if (roomModel) {
+    box = new THREE.Box3().setFromObject(roomModel);
+    box.expandByObject(monitorGroup);
+    if (consoleGroup.children.length) box.expandByObject(consoleGroup);
+  } else {
+    box = new THREE.Box3().setFromObject(monitorGroup);
+    if (consoleGroup.children.length) box.expandByObject(consoleGroup);
+  }
   if (box.isEmpty()) box.set(new THREE.Vector3(-3, 0, -5), new THREE.Vector3(3, 4, 2));
-  const size = new THREE.Vector3(); box.getSize(size);
-  const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
-  const hw = size.x / 2 + 1, hd = size.z / 2 + 1;
+  // Use room center as camera anchor when available, so the room stays fixed on screen.
+  const roomBox = roomModel ? new THREE.Box3().setFromObject(roomModel) : box;
+  const cx = (roomBox.min.x + roomBox.max.x) / 2, cz = (roomBox.min.z + roomBox.max.z) / 2;
+  // Zoom must cover the full combined extent from the room-anchored center.
+  const hw = Math.max(cx - box.min.x, box.max.x - cx) + 1;
+  const hd = Math.max(cz - box.min.z, box.max.z - cz) + 1;
   const aspect = vp.clientWidth / vp.clientHeight;
   let halfW, halfH;
   if (hw / hd > aspect) { halfW = hw; halfH = hw / aspect; }
@@ -1105,6 +1117,7 @@ resize();
 
 // Initial build + render loop
 refresh();
+
 
 let lastTs = 0;
 (function animate(ts) {
