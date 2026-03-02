@@ -1188,16 +1188,24 @@ fetch('https://n8n.moltce.net/webhook/0712ce49-6bcb-4e42-a1ef-ae98b34e240a')
   .then(models => {
     const sel = document.getElementById('monitor-model-select');
     sel.innerHTML = '';
+    // Build id→model lookup; use stable id from web service
+    const modelById = {};
     models.forEach((m, i) => {
+      const mid = m.id !== undefined ? String(m.id) : String(i);
+      modelById[mid] = m;
       const opt = document.createElement('option');
-      opt.value = i; opt.textContent = m.Model + ' (' + m.Size + ')';
+      opt.value = mid; opt.textContent = m.Model + ' (' + m.Size + ')';
       sel.appendChild(opt);
     });
-    sel.addEventListener('change', () => applyMonitorModel(models[parseInt(sel.value)]));
+    sel.addEventListener('change', () => applyMonitorModel(modelById[sel.value]));
     const urlP = new URLSearchParams(location.search);
-    const modelIdx = urlP.has('model')
-      ? Math.max(0, Math.min(models.length - 1, parseInt(urlP.get('model')) || 0)) : 0;
-    sel.value = modelIdx;
+    // Resolve model from URL: try by id first, fall back to first option
+    let initialModelId = sel.options[0]?.value;
+    if (urlP.has('model')) {
+      const qm = urlP.get('model');
+      if (modelById[qm]) initialModelId = qm;
+    }
+    sel.value = initialModelId;
     if (urlP.has('n')) {
       const r = document.querySelector(`input[name="cnt"][value="${urlP.get('n')}"]`);
       if (r) r.checked = true;
@@ -1210,7 +1218,7 @@ fetch('https://n8n.moltce.net/webhook/0712ce49-6bcb-4e42-a1ef-ae98b34e240a')
           document.getElementById(rngId).value = urlP.get(key);
         }
       });
-    applyMonitorModel(models[modelIdx]);
+    applyMonitorModel(modelById[initialModelId]);
     updateLayoutPosition();
     if (urlP.has('orient')) {
       const r = document.querySelector(`input[name="orient"][value="${urlP.get('orient')}"]`);
@@ -1262,12 +1270,15 @@ fetch('https://n8n.moltce.net/webhook/bc46ce2e-82f8-4cfb-856c-cf23015be174')
         document.getElementById('cdist-rng').value = p.dist;
       }
 
-      // Monitor model
+      // Monitor model (by id)
       if (p.model !== undefined) {
         const modelSel = document.getElementById('monitor-model-select');
-        const idx = Math.max(0, Math.min(modelSel.options.length - 1, parseInt(p.model) || 0));
-        modelSel.value = idx;
-        modelSel.dispatchEvent(new Event('change'));
+        const mid = String(p.model);
+        // Match by id; if not found keep current selection
+        if ([...modelSel.options].some(o => o.value === mid)) {
+          modelSel.value = mid;
+          modelSel.dispatchEvent(new Event('change'));
+        }
       }
 
       // Orientation
