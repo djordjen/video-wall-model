@@ -188,6 +188,11 @@ body {
   color: #8ab8d8;
 }
 
+.rb-sm label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
 /* Options toggle switches */
 .opt-row {
   display: flex;
