@@ -11,6 +11,20 @@ let W = 0.6813, H = 1.2105, D = 0.103, BZ = 0.001;
 const EYE_Y = 1.65;
 let mW = W, mH = H; // effective dims (swapped for landscape)
 
+// Steel frame constants (metres)
+const FRM_POST  = 0.050;   // RHS 50×50mm vertical posts
+const FRM_RAIL  = 0.040;   // RHS 40×40mm horizontal rails
+const FRM_BRK_W = 0.040;   // bracket width
+const FRM_BRK_D = 0.005;   // bracket depth (flat bar)
+const FRM_BASE_W = 0.150;  // base plate 150mm
+const FRM_BASE_H = 0.010;  // base plate 10mm thick
+const FRM_BRACE = 0.030;   // RHS 30×30mm diagonal braces
+const FRM_OVERHANG = 0.100; // post extends 10cm above monitors
+const FRM_WALL_T = 0.003;   // 3mm wall thickness for hollow RHS
+const STEEL_DENSITY = 7850; // kg/m³
+// Cross-section area of hollow RHS: s²-(s-2t)² = 4t(s-t)
+function rhsArea(s) { return 4 * FRM_WALL_T * (s - FRM_WALL_T); }
+
 // Scene
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x060c14);
@@ -500,6 +514,13 @@ let monitorGroup = new THREE.Group();
 layoutGroup.add(monitorGroup);
 let arcObjects = [];
 
+// Steel frame
+const frameMat = new THREE.MeshStandardMaterial({ color: 0x808080, roughness: 0.35, metalness: 0.85 });
+const frameGroup = new THREE.Group();
+layoutGroup.add(frameGroup);
+let frameVisible = true;
+let lastFrameWeight = 0;
+
 function clearArc() {
   arcObjects.forEach(o => { if (o.isCSS2DObject && o.element) o.element.remove(); layoutGroup.remove(o); });
   arcObjects = [];
@@ -612,6 +633,145 @@ function buildLayout(N, R_back_m, elev_m) {
   document.getElementById('i-arc').classList.toggle('warn', over180);
 
   rebuildDimLines(N, R_back_m, elev_m, thetaStep, totalArc);
+  buildFrame(N, R_back_m, elev_m);
+}
+
+// ── Steel mounting frame (individual free-standing stands) ────────────────
+function buildFrame(N, R_back_m, elev_m) {
+  while (frameGroup.children.length) {
+    const c = frameGroup.children[0];
+    if (c.geometry) c.geometry.dispose();
+    frameGroup.remove(c);
+  }
+  lastFrameWeight = 0;
+  if (!frameVisible) { updateFrameWeightLabel(); return; }
+
+  const R_front = R_back_m - D;
+  const thetaStep = 2 * Math.atan(mW / (2 * R_front));
+  const centerY = elev_m + mH / 2;
+  const postTopY = elev_m + mH;
+  const fR = R_back_m + FRM_POST / 2 + 0.005; // just behind monitors
+  let vol = 0;
+
+  // Base foot dimensions — symmetric cross, compact
+  const footDepth = Math.max(mW * 0.40, 0.25); // front-back foot half-length
+  const footSide  = Math.max(mW * 0.40, 0.25); // side foot half-length
+
+  for (let i = 0; i < N; i++) {
+    const a = (i - (N - 1) / 2) * thetaStep;
+    const px = fR * Math.sin(a);
+    const pz = -fR * Math.cos(a);
+    // Radial direction (outward from center) and tangent direction
+    const radX = Math.sin(a), radZ = -Math.cos(a);
+    const tanX = Math.cos(a), tanZ = Math.sin(a);
+
+    // ── Vertical post ──
+    const postH = postTopY;
+    const postGeo = new THREE.BoxGeometry(FRM_POST, postH, FRM_POST);
+    const post = new THREE.Mesh(postGeo, frameMat);
+    post.position.set(px, postH / 2, pz);
+    post.rotation.y = -a;
+    post.castShadow = true; post.receiveShadow = true;
+    frameGroup.add(post);
+    vol += rhsArea(FRM_POST) * postH;
+
+    // ── Depth feet (front + back, symmetric) ──
+    for (const sign of [-1, 1]) { // -1 = toward operator, +1 = away
+      const fLen = footDepth;
+      const geo = new THREE.BoxGeometry(FRM_RAIL, FRM_RAIL, fLen);
+      const foot = new THREE.Mesh(geo, frameMat);
+      const cx = px + radX * sign * (fLen / 2 + FRM_POST / 2);
+      const cz = pz + radZ * sign * (fLen / 2 + FRM_POST / 2);
+      foot.position.set(cx, FRM_RAIL / 2, cz);
+      foot.rotation.y = -a;
+      foot.receiveShadow = true;
+      frameGroup.add(foot);
+      vol += rhsArea(FRM_RAIL) * fLen;
+
+      // End plate
+      const epGeo = new THREE.BoxGeometry(FRM_BASE_W, FRM_BASE_H, FRM_BASE_W);
+      const ep = new THREE.Mesh(epGeo, frameMat);
+      const epx = px + radX * sign * (fLen + FRM_POST / 2);
+      const epz = pz + radZ * sign * (fLen + FRM_POST / 2);
+      ep.position.set(epx, FRM_BASE_H / 2, epz);
+      ep.rotation.y = -a;
+      ep.receiveShadow = true;
+      frameGroup.add(ep);
+      vol += FRM_BASE_W * FRM_BASE_W * FRM_BASE_H;
+    }
+
+    // ── Side feet (left + right, perpendicular) ──
+    for (const sign of [-1, 1]) {
+      const geo = new THREE.BoxGeometry(footSide, FRM_RAIL, FRM_RAIL);
+      const sf = new THREE.Mesh(geo, frameMat);
+      const cx = px + tanX * sign * (footSide / 2);
+      const cz = pz + tanZ * sign * (footSide / 2);
+      sf.position.set(cx, FRM_RAIL / 2, cz);
+      sf.rotation.y = -a;
+      sf.receiveShadow = true;
+      frameGroup.add(sf);
+      vol += rhsArea(FRM_RAIL) * footSide;
+
+      // End plate
+      const epGeo = new THREE.BoxGeometry(FRM_BASE_W, FRM_BASE_H, FRM_BASE_W);
+      const ep = new THREE.Mesh(epGeo, frameMat);
+      const epx = px + tanX * sign * footSide;
+      const epz = pz + tanZ * sign * footSide;
+      ep.position.set(epx, FRM_BASE_H / 2, epz);
+      ep.rotation.y = -a;
+      ep.receiveShadow = true;
+      frameGroup.add(ep);
+      vol += FRM_BASE_W * FRM_BASE_W * FRM_BASE_H;
+    }
+
+    // ── Centre base plate ──
+    const plateGeo = new THREE.BoxGeometry(FRM_BASE_W, FRM_BASE_H, FRM_BASE_W);
+    const plate = new THREE.Mesh(plateGeo, frameMat);
+    plate.position.set(px, FRM_BASE_H / 2, pz);
+    plate.rotation.y = -a;
+    plate.receiveShadow = true;
+    frameGroup.add(plate);
+    vol += FRM_BASE_W * FRM_BASE_W * FRM_BASE_H;
+
+    // ── Upper bracket: post top → VESA center ──
+    const ubH = postTopY - centerY;
+    if (ubH > 0.01) {
+      const geo = new THREE.BoxGeometry(FRM_BRK_W, ubH, FRM_BRK_D);
+      const m = new THREE.Mesh(geo, frameMat);
+      m.position.set(px, centerY + ubH / 2, pz);
+      m.rotation.y = -a;
+      frameGroup.add(m);
+      vol += FRM_BRK_W * ubH * FRM_BRK_D;
+    }
+
+    // ── Lower bracket: VESA center → near base ──
+    const lowerY = Math.max(elev_m - 0.05, FRM_RAIL / 2);
+    const lbH = centerY - lowerY;
+    if (lbH > 0.01) {
+      const geo = new THREE.BoxGeometry(FRM_BRK_W, lbH, FRM_BRK_D);
+      const m = new THREE.Mesh(geo, frameMat);
+      m.position.set(px, lowerY + lbH / 2, pz);
+      m.rotation.y = -a;
+      frameGroup.add(m);
+      vol += FRM_BRK_W * lbH * FRM_BRK_D;
+    }
+  }
+
+  lastFrameWeight = vol * STEEL_DENSITY;
+  updateFrameWeightLabel();
+}
+
+function updateFrameWeightLabel() {
+  const row = document.getElementById('frame-weight-row');
+  const el = document.getElementById('i-frame-weight');
+  if (!row || !el) return;
+  if (frameVisible && lastFrameWeight > 0) {
+    row.style.display = '';
+    const n = getN();
+    el.textContent = (lastFrameWeight / n).toFixed(1) + ' kg × ' + n + ' = ' + lastFrameWeight.toFixed(1) + ' kg';
+  } else {
+    row.style.display = 'none';
+  }
 }
 
 // Orbit controls
@@ -760,6 +920,7 @@ function enterTopView() {
     sunColor: sun.color.clone(), sunIntensity: sun.intensity,
     floorColor: floor.material.color.clone(), floorRoughness: floor.material.roughness,
     bezelColor: matBezel.color.clone(), bezelRoughness: matBezel.roughness, bezelMetalness: matBezel.metalness,
+    frameColor: frameMat.color.clone(), frameRoughness: frameMat.roughness, frameMetalness: frameMat.metalness,
     opRingColor: opRing.material.color.clone(), opRingOpacity: opRing.material.opacity,
     consMats: [],
   };
@@ -783,6 +944,7 @@ function enterTopView() {
     if (m.color) m.color.set(0xcccccc); m.vertexColors = false; m.needsUpdate = true;
   });
   matBezel.color.set(0x888888); matBezel.roughness = 0.8; matBezel.metalness = 0; matBezel.needsUpdate = true;
+  frameMat.color.set(0x777777); frameMat.roughness = 0.8; frameMat.metalness = 0; frameMat.needsUpdate = true;
   opRing.material.color.set(0x444444); opRing.material.opacity = 0.8;
   applyTopViewToSceneObjects();
   fitTopCam();
@@ -799,6 +961,7 @@ function exitTopView() {
   sun.color.copy(s.sunColor); sun.intensity = s.sunIntensity;
   floor.material.color.copy(s.floorColor); floor.material.roughness = s.floorRoughness; floor.material.needsUpdate = true;
   matBezel.color.copy(s.bezelColor); matBezel.roughness = s.bezelRoughness; matBezel.metalness = s.bezelMetalness; matBezel.needsUpdate = true;
+  frameMat.color.copy(s.frameColor); frameMat.roughness = s.frameRoughness; frameMat.metalness = s.frameMetalness; frameMat.needsUpdate = true;
   opRing.material.color.copy(s.opRingColor); opRing.material.opacity = s.opRingOpacity;
   s.consMats.forEach(({ mat, color, emissive, map, opacity, transparent, roughness, metalness }) => {
     if (mat.color && color) mat.color.copy(color);
@@ -952,26 +1115,18 @@ function checkCollisions() {
   let hasCollision = false;
   const hitMonitors = new Set();
 
-  // Console vs monitor collision (use OBBs so rotation doesn't inflate bounds)
+  // Console vs monitor collision (use world-space AABB for consoles,
+  // since FBX hierarchies make per-mesh OBB unreliable)
   consoleGroup.children.forEach(obj => {
-    const consOBBs = [];
-    obj.traverse(c => {
-      if (!c.isMesh) return;
-      if (!c.geometry.boundingBox) c.geometry.computeBoundingBox();
-      const o = new OBB().fromBox3(c.geometry.boundingBox);
-      o.applyMatrix4(c.matrixWorld);
-      consOBBs.push(o);
-    });
+    const consBox = new THREE.Box3().setFromObject(obj);
+    if (consBox.isEmpty()) return;
     let objHits = [];
-    for (const co of consOBBs) {
-      for (const { obb, mon } of monOBBs) {
-        if (co.intersectsOBB(obb)) objHits.push(mon);
-      }
+    for (const { obb, mon } of monOBBs) {
+      if (obb.intersectsBox3(consBox)) objHits.push(mon);
     }
     if (objHits.length > 0) {
       hasCollision = true;
-      const cb = new THREE.Box3().setFromObject(obj);
-      const h = new THREE.Box3Helper(cb, 0xff2020);
+      const h = new THREE.Box3Helper(consBox, 0xff2020);
       h.material.depthTest = false;
       scene.add(h); collisionHelpers.push(h);
       objHits.forEach(mon => hitMonitors.add(mon));
@@ -1155,6 +1310,18 @@ document.getElementById('opt-collision').addEventListener('change', () => {
     collisionHelpers.forEach(h => scene.remove(h));
     collisionHelpers = [];
     document.getElementById('collision-warn').classList.remove('show');
+  }
+});
+
+document.getElementById('opt-frame').addEventListener('change', e => {
+  frameVisible = e.target.checked;
+  if (frameVisible) {
+    frameGroup.visible = true;
+    buildFrame(getN(), getR(), getElev());
+  } else {
+    frameGroup.visible = false;
+    lastFrameWeight = 0;
+    updateFrameWeightLabel();
   }
 });
 
