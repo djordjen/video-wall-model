@@ -463,13 +463,13 @@ function dimLabel(pos, text) {
   dimGroup.add(obj);
 }
 
-function rebuildDimLines(N, R_back_m, elev_m, thetaStep, totalArc) {
+function rebuildDimLines(N, R_front_m, elev_m, thetaStep, totalArc) {
   while (dimGroup.children.length > 0) {
     const c = dimGroup.children[0];
     if (c.isCSS2DObject && c.element) c.element.remove();
     dimGroup.remove(c);
   }
-  const R_ctr = R_back_m - D / 2, R_front = R_back_m - D;
+  const R_front = R_front_m, R_ctr = R_front_m + D / 2;
   const halfArc = totalArc / 2;
   const θ_outer = ((N - 1) / 2) * thetaStep;
   const DY = 0.025;
@@ -526,7 +526,7 @@ function clearArc() {
   arcObjects = [];
 }
 
-function buildLayout(N, R_back_m, elev_m) {
+function buildLayout(N, R_front_m, elev_m) {
   while (monitorGroup.children.length) {
     const child = monitorGroup.children[0];
     child.traverse(c => { if (c.isCSS2DObject && c.element) c.element.remove(); });
@@ -534,7 +534,7 @@ function buildLayout(N, R_back_m, elev_m) {
   }
   clearArc();
 
-  const R_ctr = R_back_m - D / 2, R_front = R_back_m - D;
+  const R_front = R_front_m, R_back = R_front_m + D, R_ctr = R_front_m + D / 2;
   const centerY = elev_m + mH / 2;
   const thetaStep = 2 * Math.atan(mW / (2 * R_front));
   const totalArc = N * thetaStep;
@@ -593,7 +593,7 @@ function buildLayout(N, R_back_m, elev_m) {
 
   const backPts = Array.from({ length: 129 }, (_, s) => {
     const a = -halfArc + (s / 128) * totalArc;
-    return new THREE.Vector3(R_back_m * Math.sin(a), 0.004, -R_back_m * Math.cos(a));
+    return new THREE.Vector3(R_back * Math.sin(a), 0.004, -R_back * Math.cos(a));
   });
   const backLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(backPts),
     new THREE.LineBasicMaterial({ color: 0x1a3a5a, transparent: true, opacity: 0.3 }));
@@ -625,19 +625,19 @@ function buildLayout(N, R_back_m, elev_m) {
   document.getElementById('i-per').textContent = (thetaStep * 180 / Math.PI).toFixed(1) + '°';
   document.getElementById('i-vd').textContent = (R_front * 100).toFixed(0) + ' cm';
   document.getElementById('i-al').textContent = (R_front * totalArc * 100).toFixed(0) + ' cm';
-  document.getElementById('i-mr').textContent = ((R_front_min + D) * 100).toFixed(0) + ' cm';
+  document.getElementById('i-mr').textContent = (R_front_min * 100).toFixed(0) + ' cm';
   document.getElementById('i-tw').textContent = fmtCm(halfChord * 2);
   document.getElementById('i-sag').textContent = fmtCm(sag);
   document.getElementById('i-mh').textContent = fmtCm(mH);
   document.getElementById('i-th').textContent = fmtCm(elev_m + mH);
   document.getElementById('i-arc').classList.toggle('warn', over180);
 
-  rebuildDimLines(N, R_back_m, elev_m, thetaStep, totalArc);
-  buildFrame(N, R_back_m, elev_m);
+  rebuildDimLines(N, R_front_m, elev_m, thetaStep, totalArc);
+  buildFrame(N, R_front_m, elev_m);
 }
 
 // ── Steel mounting frame (individual free-standing stands) ────────────────
-function buildFrame(N, R_back_m, elev_m) {
+function buildFrame(N, R_front_m, elev_m) {
   while (frameGroup.children.length) {
     const c = frameGroup.children[0];
     if (c.geometry) c.geometry.dispose();
@@ -646,11 +646,11 @@ function buildFrame(N, R_back_m, elev_m) {
   lastFrameWeight = 0;
   if (!frameVisible) { updateFrameWeightLabel(); return; }
 
-  const R_front = R_back_m - D;
+  const R_front = R_front_m, R_back = R_front_m + D;
   const thetaStep = 2 * Math.atan(mW / (2 * R_front));
   const centerY = elev_m + mH / 2;
   const postTopY = elev_m + mH;
-  const fR = R_back_m + FRM_POST / 2 + 0.005; // just behind monitors
+  const fR = R_back + FRM_POST / 2 + 0.005; // just behind monitors
   let vol = 0;
 
   // Base foot dimensions — symmetric cross, compact
@@ -1038,7 +1038,7 @@ window.openShareDialog = function () {
   document.getElementById('share-params').innerHTML = [
     ['Monitors', params.get('n')],
     ['Orientation', orient === 'landscape' ? '↔ Landscape' : '↕ Portrait'],
-    ['Radius to back of monitors', params.get('r') + ' cm'],
+    ['Radius to front of monitors', params.get('r') + ' cm'],
     ['Elevation', params.get('elev') + ' cm'],
     ['Distance to central monitor', params.get('cdist') + ' cm'],
     ['Monitor model', sel.options[sel.selectedIndex]?.text || '—'],
@@ -1156,7 +1156,7 @@ function checkCollisions() {
 }
 
 function updateDepthLine() {
-  const R_back = getR(), R_front = R_back - D;
+  const R_front = getR(), R_back = R_front + D;
   const consoleFrontWorldZ = consoleGroup.position.z + consoleFrontZLocal;
   const monitorBackWorldZ = -R_back;
   const N = getN(), thetaStep = 2 * Math.atan(mW / (2 * R_front));
@@ -1213,7 +1213,7 @@ function updateWallDimLines() {
 }
 
 function updateConsoleGroupZ() {
-  const R_front = getR() - D;
+  const R_front = getR();
   consoleGroup.position.z = -R_front + getConsoleDist() - consoleBackZLocal;
   const monFrontZ = -R_front, conBackZ = consoleGroup.position.z + consoleBackZLocal;
   const pos = distLineGeo.attributes.position;
