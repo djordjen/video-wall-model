@@ -13,7 +13,13 @@
       "Bash(git add Readme.md jsm/objects/Water.js video-wall-model-webgl.html video-wall-model-webgl.js serve_nocache.py .claude/launch.json)",
       "Bash(git commit:*)",
       "Bash(netstat -ano)",
-      "WebFetch(domain:n8n.moltce.net)"
+      "WebFetch(domain:n8n.moltce.net)",
+      "WebFetch(domain:www.bhphotovideo.com)",
+      "WebSearch",
+      "WebFetch(domain:objects.eanixter.com)",
+      "WebFetch(domain:www.ergodirect.com)",
+      "Bash(findstr :3400)",
+      "Bash(powershell.exe -NoProfile:*)"
     ]
   }
 }

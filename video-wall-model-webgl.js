@@ -76,6 +76,152 @@ Object.assign(sun.shadow.camera, { near: 0.1, far: 50, left: -15, right: 15, top
 sun.shadow.mapSize.set(2048, 2048);
 scene.add(sun);
 
+// ── Light switch (east wall, near door) ─────────────────────────────────────
+let roomLightsOn = true;
+const SAVED_LIGHT = {
+  ambientIntensity: ambientLight.intensity,
+  ambientColor: ambientLight.color.clone(),
+  hemiIntensity: hemiLight.intensity,
+  sunIntensity: sun.intensity,
+  bgColor: null, // captured on first toggle
+};
+
+// 3D light switch model
+const switchGroup = new THREE.Group();
+// Back plate (wall plate)
+const switchPlate = new THREE.Mesh(
+  new THREE.BoxGeometry(0.07, 0.11, 0.008),
+  new THREE.MeshStandardMaterial({ color: 0xd8d8d0, roughness: 0.5, metalness: 0.1 })
+);
+switchGroup.add(switchPlate);
+// Toggle rocker
+const switchToggle = new THREE.Mesh(
+  new THREE.BoxGeometry(0.025, 0.04, 0.012),
+  new THREE.MeshStandardMaterial({ color: 0xe8e8e0, roughness: 0.4, metalness: 0.1 })
+);
+switchToggle.position.set(0, 0.012, 0.006); // "up" = on
+switchGroup.add(switchToggle);
+// LED indicator (small dot)
+const switchLedMat = new THREE.MeshBasicMaterial({ color: 0x40ff40 });
+const switchLed = new THREE.Mesh(new THREE.SphereGeometry(0.004, 8, 8), switchLedMat);
+switchLed.position.set(0, -0.035, 0.005);
+switchGroup.add(switchLed);
+
+// Position: east inner wall, ~1.3m height, Z ≈ 0.7m (near door)
+// Will be repositioned once the room loads (eastWallInnerX known).
+switchGroup.position.set(2.10, 1.30, 0.70);
+switchGroup.rotation.y = -Math.PI / 2; // face inward from east wall
+scene.add(switchGroup);
+
+// Screen-glow point lights (3 lights spread across the monitor arc)
+// Only active when room lights are off.
+const screenGlowLights = [];
+for (let i = 0; i < 5; i++) {
+  const pl = new THREE.PointLight(0x9ac4e0, 0, 8, 1.5);
+  pl.visible = false;
+  scene.add(pl);
+  screenGlowLights.push(pl);
+}
+
+function updateSwitchPosition() {
+  if (!isNaN(eastWallInnerX)) {
+    switchGroup.position.x = eastWallInnerX - 0.005;
+  }
+}
+
+function toggleRoomLights() {
+  roomLightsOn = !roomLightsOn;
+  if (!SAVED_LIGHT.bgColor && scene.background && scene.background.isColor) {
+    SAVED_LIGHT.bgColor = scene.background.clone();
+  }
+  if (roomLightsOn) {
+    // Restore lights
+    ambientLight.color.copy(SAVED_LIGHT.ambientColor);
+    ambientLight.intensity = SAVED_LIGHT.ambientIntensity;
+    hemiLight.intensity = SAVED_LIGHT.hemiIntensity;
+    sun.intensity = SAVED_LIGHT.sunIntensity;
+    if (SAVED_LIGHT.bgColor) scene.background.copy(SAVED_LIGHT.bgColor);
+    // Re-enable any FBX-embedded lights
+    scene.traverse(c => {
+      if (c.isLight && c !== ambientLight && c !== hemiLight && c !== sun
+          && !screenGlowLights.includes(c)) {
+        c.visible = true;
+      }
+    });
+    switchToggle.position.y = 0.012;
+    switchLedMat.color.set(0x40ff40);
+    screenGlowLights.forEach(pl => { pl.visible = false; });
+  } else {
+    // Near-black: disable ALL lights, only monitor screens illuminate the space
+    ambientLight.intensity = 0;
+    hemiLight.intensity = 0;
+    sun.intensity = 0;
+    scene.background = new THREE.Color(0x000000);
+    // Disable any FBX-embedded lights (SketchUp exports ambient lights)
+    scene.traverse(c => {
+      if (c.isLight && c !== ambientLight && c !== hemiLight && c !== sun
+          && !screenGlowLights.includes(c)) {
+        c.visible = false;
+      }
+    });
+    switchToggle.position.y = -0.012;
+    switchLedMat.color.set(0xff4040);
+    // Enable screen glow lights (simulate monitor illumination)
+    screenGlowLights.forEach(pl => { pl.intensity = 1.2; pl.visible = true; });
+    updateScreenGlowLights();
+  }
+}
+
+// Update glow light positions when layout changes (called from buildLayout)
+function updateScreenGlowLights() {
+  if (monitorGroup.children.length === 0) return;
+  const worldPos = new THREE.Vector3();
+  const count = monitorGroup.children.length;
+  const numLights = screenGlowLights.length;
+  // Spread lights evenly across the monitor arc
+  for (let i = 0; i < numLights; i++) {
+    const idx = Math.min(Math.round(i * (count - 1) / (numLights - 1)), count - 1);
+    const mon = monitorGroup.children[idx];
+    if (!mon) continue;
+    mon.getWorldPosition(worldPos);
+    // Push light forward from the screen face (toward viewer)
+    const fwd = new THREE.Vector3(0, 0, D / 2 + 0.25);
+    fwd.applyQuaternion(mon.getWorldQuaternion(new THREE.Quaternion()));
+    screenGlowLights[i].position.copy(worldPos).add(fwd);
+  }
+}
+
+window.toggleRoomLights = toggleRoomLights;
+
+// Raycaster for light switch click detection
+const switchRaycaster = new THREE.Raycaster();
+const switchMouse = new THREE.Vector2();
+let _switchDownX = 0, _switchDownY = 0;
+renderer.domElement.addEventListener('pointerdown', e => {
+  _switchDownX = e.clientX; _switchDownY = e.clientY;
+});
+renderer.domElement.addEventListener('pointerup', e => {
+  if (topActive) return;
+  // Ignore drags (only respond to clicks)
+  if (Math.abs(e.clientX - _switchDownX) > 4 || Math.abs(e.clientY - _switchDownY) > 4) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  switchMouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  switchMouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  switchRaycaster.setFromCamera(switchMouse, camera);
+  const hits = switchRaycaster.intersectObjects(switchGroup.children, true);
+  if (hits.length > 0) toggleRoomLights();
+});
+// Cursor pointer on hover
+renderer.domElement.addEventListener('pointermove', e => {
+  if (topActive) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  switchMouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  switchMouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  switchRaycaster.setFromCamera(switchMouse, camera);
+  const hits = switchRaycaster.intersectObjects(switchGroup.children, true);
+  renderer.domElement.style.cursor = hits.length > 0 ? 'pointer' : '';
+});
+
 // Floor & grid
 const floor = new THREE.Mesh(
   new THREE.PlaneGeometry(50, 50),
@@ -275,6 +421,7 @@ loadFBX('RoomModel.fbx').then(fbx => {
   // Store inner wall positions for wall-clearance dimension lines
   eastWallInnerX  = rb.max.x - WT;   // east inner face
   northWallInnerZ = rb.min.z + WT;   // north inner face
+  updateSwitchPosition();
   updateWallDimLines();
 }).catch(err => console.error('Room model load error:', err));
 
@@ -1487,6 +1634,7 @@ function refresh() {
   updateConsoleGroupZ();
   updateCostLabel();
   applyDimLinesVisibility();
+  updateScreenGlowLights();
   if (topActive) { applyTopViewToSceneObjects(); fitTopCam(); }
 }
 
