@@ -25,6 +25,24 @@ const STEEL_DENSITY = 7850; // kg/m³
 // Cross-section area of hollow RHS: s²-(s-2t)² = 4t(s-t)
 function rhsArea(s) { return 4 * FRM_WALL_T * (s - FRM_WALL_T); }
 
+// Peerless SR560M cart constants (metres) — from spec sheet
+// Overall: 888mm W × 1736mm H × 737mm D, weight 30 kg, display cap 68 kg
+const SR_COL_DIA   = 0.060;  // central column diameter ~60mm round tube
+const SR_COL_WALL  = 0.003;  // 3mm tube wall
+const SR_LEG_W     = 0.060;  // leg tube width
+const SR_LEG_H     = 0.025;  // leg tube height (flat profile)
+const SR_LEG_LEN   = 0.380;  // leg length from column centre (~380mm)
+const SR_CASTER_D  = 0.102;  // 4" (102mm) caster wheel diameter
+const SR_CASTER_W  = 0.032;  // caster wheel width
+const SR_CASTER_H  = 0.050;  // caster fork height above wheel centre
+const SR_BRACKET_W = 0.600;  // VESA mounting bracket width
+const SR_BRACKET_H = 0.060;  // bracket bar height
+const SR_BRACKET_D = 0.005;  // bracket bar depth
+const SR_SHELF_W   = 0.350;  // accessory shelf width
+const SR_SHELF_D   = 0.250;  // accessory shelf depth
+const SR_SHELF_T   = 0.005;  // shelf thickness
+const SR_WEIGHT    = 30;     // cart weight in kg (from spec)
+
 // Scene
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x060c14);
@@ -516,10 +534,12 @@ let arcObjects = [];
 
 // Steel frame
 const frameMat = new THREE.MeshStandardMaterial({ color: 0x808080, roughness: 0.35, metalness: 0.85 });
+const casterMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.7, metalness: 0.3 });
 const frameGroup = new THREE.Group();
 layoutGroup.add(frameGroup);
 let frameVisible = true;
 let lastFrameWeight = 0;
+let frameType = 'custom'; // 'custom' or 'sr560m'
 
 function clearArc() {
   arcObjects.forEach(o => { if (o.isCSS2DObject && o.element) o.element.remove(); layoutGroup.remove(o); });
@@ -633,7 +653,7 @@ function buildLayout(N, R_front_m, elev_m) {
   document.getElementById('i-arc').classList.toggle('warn', over180);
 
   rebuildDimLines(N, R_front_m, elev_m, thetaStep, totalArc);
-  buildFrame(N, R_front_m, elev_m);
+  buildFrameDispatch(N, R_front_m, elev_m);
 }
 
 // ── Steel mounting frame (individual free-standing stands) ────────────────
@@ -759,6 +779,218 @@ function buildFrame(N, R_front_m, elev_m) {
 
   lastFrameWeight = vol * STEEL_DENSITY;
   updateFrameWeightLabel();
+}
+
+// ── Peerless SR560M Cart Stand ──
+function buildFrameSR560M(N, R_front_m, elev_m) {
+  while (frameGroup.children.length) {
+    const c = frameGroup.children[0];
+    c.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+    frameGroup.remove(c);
+  }
+  lastFrameWeight = 0;
+  if (!frameVisible) { updateFrameWeightLabel(); return; }
+
+  const R_front = R_front_m, R_back = R_front_m + D;
+  const thetaStep = 2 * Math.atan(mW / (2 * R_front));
+  const postTopY = elev_m + mH;
+  const centerY = elev_m + mH / 2;
+  const fR = R_back + SR_COL_DIA / 2 + 0.005;
+  const casterBaseY = SR_CASTER_D / 2 + SR_CASTER_H; // ground clearance from casters
+  const columnBaseY = casterBaseY;
+
+  for (let i = 0; i < N; i++) {
+    const a = (i - (N - 1) / 2) * thetaStep;
+    const px = fR * Math.sin(a);
+    const pz = -fR * Math.cos(a);
+    const radX = Math.sin(a), radZ = -Math.cos(a);
+    const tanX = Math.cos(a), tanZ = Math.sin(a);
+    const cartGroup = new THREE.Group();
+
+    // ── Central column (round tube) ──
+    const colH = postTopY - columnBaseY;
+    const colGeo = new THREE.CylinderGeometry(SR_COL_DIA / 2, SR_COL_DIA / 2, colH, 16);
+    const col = new THREE.Mesh(colGeo, frameMat);
+    col.position.set(px, columnBaseY + colH / 2, pz);
+    col.castShadow = true; col.receiveShadow = true;
+    cartGroup.add(col);
+
+    // ── Four curved legs (cross pattern, matching real SR560M photo) ──
+    // Legs arch downward from column base to floor level where casters sit.
+    // 4 legs at 45°, 135°, 225°, 315° relative to radial (diagonal cross).
+    const legAngles = [Math.PI / 4, 3 * Math.PI / 4, -Math.PI / 4, -3 * Math.PI / 4];
+    const SEGS = 6;  // segments to approximate the curve
+    const legRise = columnBaseY - SR_CASTER_H - SR_CASTER_D / 2; // height the leg curves up
+    for (const la of legAngles) {
+      const legDirX = radX * Math.cos(la) + tanX * Math.sin(la);
+      const legDirZ = radZ * Math.cos(la) + tanZ * Math.sin(la);
+
+      // Build curved leg from caster end up to column base using segments
+      const casterFloorY = SR_CASTER_D / 2 + SR_CASTER_H; // top of caster fork
+      for (let s = 0; s < SEGS; s++) {
+        const t0 = s / SEGS, t1 = (s + 1) / SEGS;
+        // Horizontal position: linear from leg tip (t=0) to column centre (t=1)
+        const dist0 = (1 - t0) * SR_LEG_LEN + SR_COL_DIA / 2;
+        const dist1 = (1 - t1) * SR_LEG_LEN + SR_COL_DIA / 2;
+        // Vertical position: smooth curve (quadratic ease) from floor up to column base
+        const y0 = casterFloorY + legRise * t0 * t0;
+        const y1 = casterFloorY + legRise * t1 * t1;
+        // Segment endpoints
+        const x0 = px + legDirX * dist0, z0 = pz + legDirZ * dist0;
+        const x1 = px + legDirX * dist1, z1 = pz + legDirZ * dist1;
+        const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, my = (y0 + y1) / 2;
+        const segLen = Math.sqrt((x1 - x0) ** 2 + (y1 - y0) ** 2 + (z1 - z0) ** 2);
+        const segGeo = new THREE.BoxGeometry(SR_LEG_W, SR_LEG_H, segLen);
+        const seg = new THREE.Mesh(segGeo, frameMat);
+        seg.position.set(mx, my, mz);
+        // Orient: yaw along leg direction, pitch for the curve
+        const yaw = -Math.atan2(legDirX, -legDirZ);
+        const pitch = Math.atan2(y1 - y0, Math.sqrt((x1 - x0) ** 2 + (z1 - z0) ** 2));
+        seg.rotation.order = 'YXZ';
+        seg.rotation.y = yaw;
+        seg.rotation.x = -pitch;
+        seg.receiveShadow = true;
+        cartGroup.add(seg);
+      }
+
+      // Caster wheel at leg tip (on the floor)
+      const casterX = px + legDirX * (SR_LEG_LEN + SR_COL_DIA / 2);
+      const casterZ = pz + legDirZ * (SR_LEG_LEN + SR_COL_DIA / 2);
+      const wheelGeo = new THREE.CylinderGeometry(SR_CASTER_D / 2, SR_CASTER_D / 2, SR_CASTER_W, 12);
+      const wheel = new THREE.Mesh(wheelGeo, casterMat);
+      wheel.position.set(casterX, SR_CASTER_D / 2, casterZ);
+      wheel.rotation.z = Math.PI / 2;
+      wheel.castShadow = true;
+      cartGroup.add(wheel);
+
+      // Caster fork
+      const forkGeo = new THREE.BoxGeometry(0.015, SR_CASTER_H, 0.015);
+      const fork = new THREE.Mesh(forkGeo, frameMat);
+      fork.position.set(casterX, SR_CASTER_D / 2 + SR_CASTER_H / 2, casterZ);
+      cartGroup.add(fork);
+    }
+
+    // ── Column base hub (square plate where legs converge) ──
+    const hubGeo = new THREE.BoxGeometry(SR_COL_DIA * 1.8, SR_LEG_H * 1.5, SR_COL_DIA * 1.8);
+    const hub = new THREE.Mesh(hubGeo, frameMat);
+    hub.position.set(px, columnBaseY, pz);
+    hub.rotation.y = -a;
+    hub.receiveShadow = true;
+    cartGroup.add(hub);
+
+    // ── VESA mounting bracket (horizontal bar at monitor centre) ──
+    const brkGeo = new THREE.BoxGeometry(SR_BRACKET_W, SR_BRACKET_H, SR_BRACKET_D);
+    const brk = new THREE.Mesh(brkGeo, frameMat);
+    brk.position.set(px, centerY, pz);
+    brk.rotation.y = -a;
+    brk.castShadow = true;
+    cartGroup.add(brk);
+
+    frameGroup.add(cartGroup);
+  }
+
+  // Use manufacturer weight (30 kg per cart × N)
+  lastFrameWeight = SR_WEIGHT * N;
+  updateFrameWeightLabel();
+}
+
+// ── Generic 3-leg Cart Stand (Y-pattern, straight legs) ──
+function buildFrameCart3Leg(N, R_front_m, elev_m) {
+  while (frameGroup.children.length) {
+    const c = frameGroup.children[0];
+    c.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+    frameGroup.remove(c);
+  }
+  lastFrameWeight = 0;
+  if (!frameVisible) { updateFrameWeightLabel(); return; }
+
+  const R_front = R_front_m, R_back = R_front_m + D;
+  const thetaStep = 2 * Math.atan(mW / (2 * R_front));
+  const postTopY = elev_m + mH;
+  const centerY = elev_m + mH / 2;
+  const fR = R_back + SR_COL_DIA / 2 + 0.005;
+  const casterBaseY = SR_CASTER_D / 2 + SR_CASTER_H;
+  const columnBaseY = casterBaseY;
+
+  for (let i = 0; i < N; i++) {
+    const a = (i - (N - 1) / 2) * thetaStep;
+    const px = fR * Math.sin(a);
+    const pz = -fR * Math.cos(a);
+    const radX = Math.sin(a), radZ = -Math.cos(a);
+    const tanX = Math.cos(a), tanZ = Math.sin(a);
+    const cartGroup = new THREE.Group();
+
+    // Central column
+    const colH = postTopY - columnBaseY;
+    const colGeo = new THREE.CylinderGeometry(SR_COL_DIA / 2, SR_COL_DIA / 2, colH, 16);
+    const col = new THREE.Mesh(colGeo, frameMat);
+    col.position.set(px, columnBaseY + colH / 2, pz);
+    col.castShadow = true; col.receiveShadow = true;
+    cartGroup.add(col);
+
+    // Three straight legs (Y-pattern: 1 rear, 2 front at ±120°)
+    const legAngles = [0, 2 * Math.PI / 3, -2 * Math.PI / 3];
+    for (const la of legAngles) {
+      const legDirX = radX * Math.cos(la) + tanX * Math.sin(la);
+      const legDirZ = radZ * Math.cos(la) + tanZ * Math.sin(la);
+
+      const legGeo = new THREE.BoxGeometry(SR_LEG_W, SR_LEG_H, SR_LEG_LEN);
+      const leg = new THREE.Mesh(legGeo, frameMat);
+      const lx = px + legDirX * (SR_LEG_LEN / 2 + SR_COL_DIA / 2);
+      const lz = pz + legDirZ * (SR_LEG_LEN / 2 + SR_COL_DIA / 2);
+      leg.position.set(lx, columnBaseY + SR_LEG_H / 2, lz);
+      leg.rotation.y = -Math.atan2(legDirX, -legDirZ);
+      leg.receiveShadow = true;
+      cartGroup.add(leg);
+
+      // Caster wheel
+      const casterX = px + legDirX * (SR_LEG_LEN + SR_COL_DIA / 2);
+      const casterZ = pz + legDirZ * (SR_LEG_LEN + SR_COL_DIA / 2);
+      const wheelGeo = new THREE.CylinderGeometry(SR_CASTER_D / 2, SR_CASTER_D / 2, SR_CASTER_W, 12);
+      const wheel = new THREE.Mesh(wheelGeo, casterMat);
+      wheel.position.set(casterX, SR_CASTER_D / 2, casterZ);
+      wheel.rotation.z = Math.PI / 2;
+      wheel.castShadow = true;
+      cartGroup.add(wheel);
+
+      // Caster fork
+      const forkGeo = new THREE.BoxGeometry(0.015, SR_CASTER_H, 0.015);
+      const fork = new THREE.Mesh(forkGeo, frameMat);
+      fork.position.set(casterX, SR_CASTER_D / 2 + SR_CASTER_H / 2, casterZ);
+      cartGroup.add(fork);
+    }
+
+    // Column base hub
+    const hubGeo = new THREE.CylinderGeometry(SR_COL_DIA * 0.8, SR_COL_DIA * 0.8, SR_LEG_H, 16);
+    const hub = new THREE.Mesh(hubGeo, frameMat);
+    hub.position.set(px, columnBaseY + SR_LEG_H / 2, pz);
+    hub.receiveShadow = true;
+    cartGroup.add(hub);
+
+    // VESA mounting bracket
+    const brkGeo = new THREE.BoxGeometry(SR_BRACKET_W, SR_BRACKET_H, SR_BRACKET_D);
+    const brk = new THREE.Mesh(brkGeo, frameMat);
+    brk.position.set(px, centerY, pz);
+    brk.rotation.y = -a;
+    brk.castShadow = true;
+    cartGroup.add(brk);
+
+    frameGroup.add(cartGroup);
+  }
+
+  lastFrameWeight = SR_WEIGHT * N;
+  updateFrameWeightLabel();
+}
+
+// Dispatcher: calls the right frame builder based on frameType
+function buildFrameDispatch(N, R_front_m, elev_m) {
+  if (frameType === 'sr560m') {
+    buildFrameSR560M(N, R_front_m, elev_m);
+  } else if (frameType === 'cart3leg') {
+    buildFrameCart3Leg(N, R_front_m, elev_m);
+  } else {
+    buildFrame(N, R_front_m, elev_m);
+  }
 }
 
 function updateFrameWeightLabel() {
@@ -1317,11 +1549,18 @@ document.getElementById('opt-frame').addEventListener('change', e => {
   frameVisible = e.target.checked;
   if (frameVisible) {
     frameGroup.visible = true;
-    buildFrame(getN(), getR(), getElev());
+    buildFrameDispatch(getN(), getR(), getElev());
   } else {
     frameGroup.visible = false;
     lastFrameWeight = 0;
     updateFrameWeightLabel();
+  }
+});
+
+document.getElementById('opt-frame-type').addEventListener('change', e => {
+  frameType = e.target.value;
+  if (frameVisible) {
+    buildFrameDispatch(getN(), getR(), getElev());
   }
 });
 
