@@ -76,6 +76,16 @@ Object.assign(sun.shadow.camera, { near: 0.1, far: 50, left: -15, right: 15, top
 sun.shadow.mapSize.set(2048, 2048);
 scene.add(sun);
 
+// ── Garage door (west wall) ──────────────────────────────────────────────────
+let garageDoorOpen = true;       // starts open (matches existing beam)
+let garageDoorProgress = 1;      // 1 = fully open, 0 = fully closed
+let garageDoorTarget = 1;        // animation target
+const GARAGE_DOOR_DURATION = 7;  // seconds for full travel
+let garageDoorMesh = null;
+let westWallInnerX = NaN;
+let southWallInnerZ = NaN;
+let roomCeilingInnerY = NaN;
+
 // ── Light switch (east wall, near door) ─────────────────────────────────────
 let roomLightsOn = true;
 const SAVED_LIGHT = {
@@ -112,6 +122,62 @@ switchGroup.add(switchLed);
 switchGroup.position.set(2.10, 1.30, 0.70);
 switchGroup.rotation.y = -Math.PI / 2; // face inward from east wall
 scene.add(switchGroup);
+
+// ── Garage door switch (east wall, next to light switch) ─────────────────────
+const garageSwitchGroup = new THREE.Group();
+const garageSwitchPlate = new THREE.Mesh(
+  new THREE.BoxGeometry(0.07, 0.11, 0.008),
+  new THREE.MeshStandardMaterial({ color: 0xd8d8d0, roughness: 0.5, metalness: 0.1 })
+);
+garageSwitchGroup.add(garageSwitchPlate);
+// Up button (green)
+const garageUpBtn = new THREE.Mesh(
+  new THREE.BoxGeometry(0.04, 0.035, 0.008),
+  new THREE.MeshStandardMaterial({ color: 0x40aa40, roughness: 0.4 })
+);
+garageUpBtn.position.set(0, 0.025, 0.006);
+garageUpBtn.name = 'garageUp';
+garageSwitchGroup.add(garageUpBtn);
+// Up arrow (white triangle)
+const arrowUp = new THREE.Shape();
+arrowUp.moveTo(0, 0.009);
+arrowUp.lineTo(-0.009, -0.006);
+arrowUp.lineTo(0.009, -0.006);
+arrowUp.closePath();
+const arrowUpMesh = new THREE.Mesh(
+  new THREE.ShapeGeometry(arrowUp),
+  new THREE.MeshBasicMaterial({ color: 0xffffff })
+);
+arrowUpMesh.position.set(0, 0.025, 0.011);
+arrowUpMesh.name = 'garageUp';
+garageSwitchGroup.add(arrowUpMesh);
+// Down button (red)
+const garageDownBtn = new THREE.Mesh(
+  new THREE.BoxGeometry(0.04, 0.035, 0.008),
+  new THREE.MeshStandardMaterial({ color: 0xcc3030, roughness: 0.4 })
+);
+garageDownBtn.position.set(0, -0.025, 0.006);
+garageDownBtn.name = 'garageDown';
+garageSwitchGroup.add(garageDownBtn);
+// Down arrow (white triangle, flipped)
+const arrowDownMesh = new THREE.Mesh(
+  new THREE.ShapeGeometry(arrowUp),
+  new THREE.MeshBasicMaterial({ color: 0xffffff })
+);
+arrowDownMesh.rotation.z = Math.PI;
+arrowDownMesh.position.set(0, -0.025, 0.011);
+arrowDownMesh.name = 'garageDown';
+garageSwitchGroup.add(arrowDownMesh);
+// Position next to light switch (15cm further along wall)
+garageSwitchGroup.position.set(2.10, 1.30, 0.85);
+garageSwitchGroup.rotation.y = -Math.PI / 2;
+scene.add(garageSwitchGroup);
+
+function updateGarageSwitchPosition() {
+  if (!isNaN(eastWallInnerX)) {
+    garageSwitchGroup.position.x = eastWallInnerX - 0.005;
+  }
+}
 
 // Screen-glow point lights (3 lights spread across the monitor arc)
 // Only active when room lights are off.
@@ -194,6 +260,35 @@ function updateScreenGlowLights() {
 
 window.toggleRoomLights = toggleRoomLights;
 
+// ── Garage door control functions ────────────────────────────────────────────
+function openGarageDoor() {
+  garageDoorTarget = 1;
+}
+function closeGarageDoor() {
+  garageDoorTarget = 0;
+}
+function tickGarageDoor(dt) {
+  if (garageDoorProgress === garageDoorTarget) return;
+  const speed = 1 / GARAGE_DOOR_DURATION;
+  if (garageDoorTarget > garageDoorProgress) {
+    garageDoorProgress = Math.min(garageDoorProgress + speed * dt, 1);
+  } else {
+    garageDoorProgress = Math.max(garageDoorProgress - speed * dt, 0);
+  }
+  updateGarageDoorMesh();
+}
+function updateGarageDoorMesh() {
+  if (!garageDoorMesh || isNaN(roomCeilingInnerY)) return;
+  // Door geometry has top-pinned pivot (top at y=0, extends downward).
+  // scale.y controls visible height.
+  // When open (progress=1): height = beam height (matches FBX beam)
+  // When closed (progress=0): height = roomCeilingInnerY (reaches floor)
+  const beamH = garageDoorMesh.userData.beamHeight || 0.30;
+  const closedHeight = roomCeilingInnerY;
+  const openHeight = beamH;
+  garageDoorMesh.scale.y = openHeight + (closedHeight - openHeight) * (1 - garageDoorProgress);
+}
+
 // Raycaster for light switch click detection
 const switchRaycaster = new THREE.Raycaster();
 const switchMouse = new THREE.Vector2();
@@ -210,7 +305,14 @@ renderer.domElement.addEventListener('pointerup', e => {
   switchMouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
   switchRaycaster.setFromCamera(switchMouse, camera);
   const hits = switchRaycaster.intersectObjects(switchGroup.children, true);
-  if (hits.length > 0) toggleRoomLights();
+  if (hits.length > 0) { toggleRoomLights(); return; }
+  // Garage door switch
+  const gHits = switchRaycaster.intersectObjects(garageSwitchGroup.children, true);
+  if (gHits.length > 0) {
+    const nm = gHits[0].object.name;
+    if (nm === 'garageUp') openGarageDoor();
+    else if (nm === 'garageDown') closeGarageDoor();
+  }
 });
 // Cursor pointer on hover
 renderer.domElement.addEventListener('pointermove', e => {
@@ -220,7 +322,8 @@ renderer.domElement.addEventListener('pointermove', e => {
   switchMouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
   switchRaycaster.setFromCamera(switchMouse, camera);
   const hits = switchRaycaster.intersectObjects(switchGroup.children, true);
-  renderer.domElement.style.cursor = hits.length > 0 ? 'pointer' : '';
+  const gHits = switchRaycaster.intersectObjects(garageSwitchGroup.children, true);
+  renderer.domElement.style.cursor = (hits.length > 0 || gHits.length > 0) ? 'pointer' : '';
 });
 
 // Floor & grid
@@ -422,8 +525,86 @@ loadFBX('RoomModel.fbx').then(fbx => {
   // Store inner wall positions for wall-clearance dimension lines
   eastWallInnerX  = rb.max.x - WT;   // east inner face
   northWallInnerZ = rb.min.z + WT;   // north inner face
+  westWallInnerX  = rb.min.x + WT;   // west inner face
+  southWallInnerZ = rb.max.z - WT;   // south inner face
+  roomCeilingInnerY = rb.max.y - WT; // ceiling inner face
   updateSwitchPosition();
+  updateGarageSwitchPosition();
   updateWallDimLines();
+
+  // ── Find garage door beam position ─────────────────────────────────────────
+  // The beam in the FBX model IS the garage door in its open (up) position.
+  // Find the beam's east face, west face, and bottom to match the door to it.
+  const roomMidZ = (northWallInnerZ + southWallInnerZ) / 2;
+  const gdRay = new THREE.Raycaster();
+
+  // East face of beam: raycast from inside room toward -X at just below ceiling
+  gdRay.set(new THREE.Vector3(0, roomCeilingInnerY - 0.15, roomMidZ), new THREE.Vector3(-1, 0, 0));
+  const gdHitsE = gdRay.intersectObject(roomModel, true);
+  const beamEastX = gdHitsE.length > 0 ? gdHitsE[0].point.x : westWallInnerX;
+
+  // West face of beam: raycast from far west toward +X at same height
+  gdRay.set(new THREE.Vector3(rb.min.x - 1, roomCeilingInnerY - 0.15, roomMidZ), new THREE.Vector3(1, 0, 0));
+  const gdHitsW = gdRay.intersectObject(roomModel, true);
+  const beamWestX = gdHitsW.length > 0 ? gdHitsW[0].point.x : westWallInnerX;
+
+  // Bottom of beam: raycast upward from below at beam center X
+  const beamCenterX = (beamEastX + beamWestX) / 2;
+  gdRay.set(new THREE.Vector3(beamCenterX, 0, roomMidZ), new THREE.Vector3(0, 1, 0));
+  const gdHitsB = gdRay.intersectObject(roomModel, true);
+  // Filter to hits in upper portion (the beam bottom, not the floor)
+  const beamBottomHit = gdHitsB.filter(h => h.point.y > roomCeilingInnerY * 0.5);
+  const beamBottomY = beamBottomHit.length > 0 ? beamBottomHit[0].point.y : roomCeilingInnerY - 0.30;
+  const beamHeight = roomCeilingInnerY - beamBottomY;
+  const beamThick = beamEastX - beamWestX;
+
+  // Beam detected: eastX, westX, bottomY, height, thickness
+
+  // ── Create garage door mesh ──────────────────────────────────────────────
+  // The door geometry uses unit height with top-pinned pivot.
+  // scale.y controls visible height: beamHeight when open, full ceiling when closed.
+  const doorZSpan = southWallInnerZ - northWallInnerZ;
+  const doorThick = Math.max(beamThick, 0.03); // match beam thickness, min 3cm
+  const doorGeo = new THREE.BoxGeometry(doorThick, 1, doorZSpan);
+  doorGeo.translate(0, -0.5, 0); // top at y=0, bottom at y=-1
+  garageDoorMesh = new THREE.Mesh(doorGeo, new THREE.MeshStandardMaterial({
+    color: 0xf0f0f0, roughness: 0.55, metalness: 0.15, side: THREE.DoubleSide,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+  }));
+  // Position: centered on beam but offset 1cm toward room interior (+X) to avoid Z-fighting
+  garageDoorMesh.position.set(beamCenterX + 0.01, roomCeilingInnerY, roomMidZ);
+  // Store beam height for open-state minimum
+  garageDoorMesh.userData.beamHeight = beamHeight;
+  scene.add(garageDoorMesh);
+  // Add horizontal panel lines for garage door look
+  const panelCount = 12;
+  const linePositions = [];
+  for (let i = 1; i < panelCount; i++) {
+    const ly = -i / panelCount;
+    linePositions.push(doorThick / 2 + 0.001, ly, -doorZSpan / 2);
+    linePositions.push(doorThick / 2 + 0.001, ly,  doorZSpan / 2);
+  }
+  const panelLinesGeo = new THREE.BufferGeometry();
+  panelLinesGeo.setAttribute('position', new THREE.Float32BufferAttribute(linePositions, 3));
+  const panelLines = new THREE.LineSegments(panelLinesGeo,
+    new THREE.LineBasicMaterial({ color: 0xc0c0c0, linewidth: 1 }));
+  garageDoorMesh.add(panelLines);
+  // Handle at bottom center (room-facing side)
+  const handleW = 0.15, handleH = 0.02, handleD = 0.025;
+  const handleMat = new THREE.MeshStandardMaterial({ color: 0x404040, roughness: 0.3, metalness: 0.7 });
+  const handleBar = new THREE.Mesh(new THREE.BoxGeometry(handleD, handleH, handleW), handleMat);
+  handleBar.position.set(doorThick / 2 + handleD / 2, -0.98, 0); // near bottom, room-facing side
+  garageDoorMesh.add(handleBar);
+  // Two small bracket posts connecting handle to door
+  const bracketGeo = new THREE.BoxGeometry(handleD, 0.005, 0.012);
+  const bracketL = new THREE.Mesh(bracketGeo, handleMat);
+  bracketL.position.set(doorThick / 2 + handleD / 2, -0.97, -handleW / 2 + 0.01);
+  garageDoorMesh.add(bracketL);
+  const bracketR = new THREE.Mesh(bracketGeo, handleMat);
+  bracketR.position.set(doorThick / 2 + handleD / 2, -0.97, handleW / 2 - 0.01);
+  garageDoorMesh.add(bracketR);
+  // Initial state: fully open (door matches beam height)
+  updateGarageDoorMesh();
 }).catch(err => console.error('Room model load error:', err));
 
 // Materials
@@ -2328,6 +2509,7 @@ let lastTs = 0;
   const dt = Math.min((ts - lastTs) / 1000, 0.05);
   lastTs = ts;
   requestAnimationFrame(animate);
+  tickGarageDoor(dt);
   oceanWater.material.uniforms['time'].value += 1.0 / 60.0;
   if (oceanSkyUniforms['time']) oceanSkyUniforms['time'].value = ts / 1000;
   renderer.setRenderTarget(oceanRTT); renderer.clear();
