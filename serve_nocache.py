@@ -23,6 +23,9 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
             del self.headers['If-Modified-Since']
         if 'If-None-Match' in self.headers:
             del self.headers['If-None-Match']
+        # Serve the main app for root URL instead of directory listing
+        if self.path == '/':
+            self.path = '/video-wall-model-webgl.html'
         super().do_GET()
 
 port = int(sys.argv[1]) if len(sys.argv) > 1 else 3400

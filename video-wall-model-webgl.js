@@ -117,7 +117,7 @@ scene.add(switchGroup);
 // Only active when room lights are off.
 const screenGlowLights = [];
 for (let i = 0; i < 5; i++) {
-  const pl = new THREE.PointLight(0x9ac4e0, 0, 8, 1.5);
+  const pl = new THREE.PointLight(0x9ac4e0, 0, 4, 2);
   pl.visible = false;
   scene.add(pl);
   screenGlowLights.push(pl);
@@ -153,7 +153,8 @@ function toggleRoomLights() {
     screenGlowLights.forEach(pl => { pl.visible = false; });
   } else {
     // Near-black: disable ALL lights, only monitor screens illuminate the space
-    ambientLight.intensity = 0;
+    ambientLight.color.set(0x050810);
+    ambientLight.intensity = 0.15;
     hemiLight.intensity = 0;
     sun.intensity = 0;
     scene.background = new THREE.Color(0x000000);
@@ -167,7 +168,7 @@ function toggleRoomLights() {
     switchToggle.position.y = -0.012;
     switchLedMat.color.set(0xff4040);
     // Enable screen glow lights (simulate monitor illumination)
-    screenGlowLights.forEach(pl => { pl.intensity = 1.2; pl.visible = true; });
+    screenGlowLights.forEach(pl => { pl.intensity = 0.15; pl.visible = true; });
     updateScreenGlowLights();
   }
 }
