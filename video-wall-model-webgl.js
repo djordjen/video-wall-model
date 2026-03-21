@@ -1639,10 +1639,14 @@ function analyzeLayout() {
     }
     if (behindNote) roleAdvice += behindNote;
 
+    // Status: warn if monitors are behind, or if not enough are visible/comfortable
     const stationStatus =
-      (cp.role === 'conning' && monsComfort < 3) ||
-      (cp.role === 'radar' && monsVisible < Math.ceil(N * 0.5)) ||
-      (cp.role === 'ecdis' && monsVisible < Math.ceil(N * 0.3)) ? 'warn' : 'pass';
+      monsBehind > 0 ||
+      (cp.role === 'conning' && (monsComfort < Math.ceil(N * 0.4) || monsVisible < Math.ceil(N * 0.7))) ||
+      (cp.role === 'radar'   && (monsComfort < Math.ceil(N * 0.3) || monsVisible < Math.ceil(N * 0.6))) ||
+      (cp.role === 'ecdis'   && monsVisible < Math.ceil(N * 0.5))
+        ? (monsBehind >= 3 || monsVisible < Math.ceil(N * 0.4) ? 'fail' : 'warn')
+        : 'pass';
 
     checks.push({
       section: 'Per-Console Sea View',
