@@ -4,8 +4,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>Bridge Simulator – Video Wall Layout</title>
-  <link rel="stylesheet" href="video-wall-model-webgl.css" />
+  <link id="app-css" rel="stylesheet" href="video-wall-model-webgl.css" />
+  <script>document.getElementById('app-css').href='video-wall-model-webgl.css?v='+Date.now();</script>
 </head>
 
 <body>
@@ -423,7 +427,7 @@
 }
 </script>
 
-  <script type="module" src="video-wall-model-webgl.js?v=7"></script>
+  <script type="module">import('./video-wall-model-webgl.js?v='+Date.now());</script>
 </body>
 
 </html>
