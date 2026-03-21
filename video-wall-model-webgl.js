@@ -1577,13 +1577,23 @@ function analyzeLayout() {
   // Each operator needs a convincing view of the "sea" through the video wall.
   // We count how many monitors are visible in the operator's forward field of
   // view (within ±90°), and how many are comfortably in front (within ±60°).
-  // The "sea view coverage" is the arc span of the monitors, NOT the geometric
-  // angle subtended from the operator (which inflates when standing inside the
-  // arc and can exceed 180° — meaningless for practical visibility).
+  //
+  // Coordinate system (Z-axis, looking from above):
+  //   Arc center = Z = 0
+  //   Monitor fronts at Z = -R_front
+  //   Console back at Z = -R_front + consoleDist
+  //   Console front at Z = -R_front + consoleDist + consoleDepth
+  //   Operator stands at the console front, facing the monitors (looking toward -Z).
+  //
+  // For the angle calculation, we need the operator's position relative to
+  // each monitor. The operator's Z in world coords:
+  const consoleDepth = consoleFrontZLocal - consoleBackZLocal;  // from loaded FBX
+  const operatorWorldZ = -R_front + consoleDist + consoleDepth;
+  // opZ is the distance from the operator to the arc center along Z
+  // (positive means the operator is on the +Z side of the arc center)
   const halfArc = totalArc / 2;
   consolePositions.forEach(cp => {
-    const operatorZ = consoleDist;
-    const opZ = operatorZ;
+    const opZ = -operatorWorldZ;  // flip sign: distance from center toward monitors
 
     // For each monitor, compute the viewing angle from this operator's position
     // and categorize: in front (±60°), peripheral (±60–90°), or behind (>90°)
