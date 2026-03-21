@@ -1575,80 +1575,79 @@ function analyzeLayout() {
 
   // ── 3. PER-CONSOLE VIEWING ANALYSIS ──────────────────────────────────────
   // Each operator needs a convincing view of the "sea" through the video wall.
-  // The key question: from each console position, how much of the panoramic
-  // sea view can the operator see, and does it feel like looking out of windows?
+  // We count how many monitors are visible in the operator's forward field of
+  // view (within ±90°), and how many are comfortably in front (within ±60°).
+  // The "sea view coverage" is the arc span of the monitors, NOT the geometric
+  // angle subtended from the operator (which inflates when standing inside the
+  // arc and can exceed 180° — meaningless for practical visibility).
   const halfArc = totalArc / 2;
   consolePositions.forEach(cp => {
     const operatorZ = consoleDist;
-    const dx = cp.x;
-
-    // Find nearest monitor to this operator
-    const operatorAngle = Math.atan2(dx, R_front);
-    const nearestIdx = Math.round(operatorAngle / thetaStep + (N - 1) / 2);
-    const clampedIdx = Math.max(0, Math.min(N - 1, nearestIdx));
-    const nearestMonitorAngle = (clampedIdx - (N - 1) / 2) * thetaStep;
-
-    const monX = R_front * Math.sin(nearestMonitorAngle);
-    const monZ = -R_front * Math.cos(nearestMonitorAngle);
     const opZ = operatorZ;
-    const distToNearest = Math.sqrt((cp.x - monX) * (cp.x - monX) + (opZ + monZ) * (opZ + monZ));
-    const distToNearestCm = distToNearest * 100;
 
-    // Visual span of the entire video wall from this position
-    const leftMonX = R_front * Math.sin(-halfArc);
-    const leftMonZ = -R_front * Math.cos(-halfArc);
-    const rightMonX = R_front * Math.sin(halfArc);
-    const rightMonZ = -R_front * Math.cos(halfArc);
-
-    const angleToLeft = Math.atan2(leftMonX - cp.x, -(leftMonZ + opZ)) * 180 / Math.PI;
-    const angleToRight = Math.atan2(rightMonX - cp.x, -(rightMonZ + opZ)) * 180 / Math.PI;
-    const visualSpan = Math.abs(angleToRight - angleToLeft);
-
-    // How many monitors are directly in front of this operator (within ±45°)
-    let monsInFront = 0;
+    // For each monitor, compute the viewing angle from this operator's position
+    // and categorize: in front (±60°), peripheral (±60–90°), or behind (>90°)
+    let monsComfort = 0;   // within ±60° — comfortable viewing
+    let monsVisible = 0;   // within ±90° — visible with head turn
+    let monsBehind = 0;    // >90° — behind the operator
+    const monAngles = [];
     for (let i = 0; i < N; i++) {
       const mAngle = (i - (N - 1) / 2) * thetaStep;
       const mx = R_front * Math.sin(mAngle);
       const mz = -R_front * Math.cos(mAngle);
-      const viewAngle = Math.abs(Math.atan2(mx - cp.x, -(mz + opZ)) * 180 / Math.PI);
-      if (viewAngle <= 45) monsInFront++;
+      const viewAngle = Math.atan2(mx - cp.x, -(mz + opZ)) * 180 / Math.PI;
+      const absAngle = Math.abs(viewAngle);
+      monAngles.push({ idx: i, angle: viewAngle, absAngle });
+      if (absAngle <= 60) monsComfort++;
+      if (absAngle <= 90) monsVisible++;
+      if (absAngle > 90) monsBehind++;
     }
 
+    // The actual sea view this operator gets is the arc coverage of the monitors
+    // they can see (within ±90°). Capped at the total arc span.
+    const visibleMonitorArcDeg = Math.min(monsVisible * thetaStepDeg, totalArcDeg);
+
     let roleAdvice = '';
+    let behindNote = '';
+    if (monsBehind > 0) {
+      behindNote = ` Note: ${monsBehind} monitor${monsBehind !== 1 ? 's are' : ' is'} behind this operator (>90° off-axis) and not practically visible without turning around.`;
+    }
+
     if (cp.role === 'conning') {
       roleAdvice = 'Primary lookout and command position. ';
-      if (visualSpan >= 150) {
-        roleAdvice += `Excellent sea view coverage (${visualSpan.toFixed(0)}°) — the officer can observe the full panoramic scene, simulating a real bridge window view.`;
-      } else if (visualSpan >= 120) {
-        roleAdvice += `Adequate sea view (${visualSpan.toFixed(0)}°), but peripheral vision is limited. In a real bridge, the OOW would see more to port and starboard.`;
+      if (monsComfort >= 3 && monsVisible >= N - 1) {
+        roleAdvice += `${monsComfort} monitors comfortably in front, all ${monsVisible} visible — excellent panoramic sea view for the OOW.`;
+      } else if (monsVisible >= N * 0.7) {
+        roleAdvice += `${monsVisible} of ${N} monitors visible. Adequate sea view, though peripheral screens require head turning.`;
       } else {
-        roleAdvice += `Narrow sea view (${visualSpan.toFixed(0)}°) — the conning officer cannot see approaching traffic from the sides, reducing training realism.`;
+        roleAdvice += `Only ${monsVisible} of ${N} monitors visible from this position — limited situational awareness for the conning officer.`;
       }
     } else if (cp.role === 'radar') {
       roleAdvice = `RADAR operator position (instruments on console). `;
-      if (visualSpan >= 100) {
-        roleAdvice += `Good sea view (${visualSpan.toFixed(0)}°) — allows visual correlation between RADAR targets on the console screen and the simulated sea view.`;
+      if (monsVisible >= N * 0.6) {
+        roleAdvice += `${monsVisible} of ${N} monitors visible — good for visually correlating RADAR targets with the simulated sea view.`;
       } else {
-        roleAdvice += `Limited sea view (${visualSpan.toFixed(0)}°) — may be harder to visually correlate RADAR targets with the outside view.`;
+        roleAdvice += `Only ${monsVisible} of ${N} monitors visible — limited ability to correlate RADAR targets with the outside view.`;
       }
     } else {
       roleAdvice = `ECDIS operator position (chart display on console). `;
-      if (visualSpan >= 80) {
-        roleAdvice += `Adequate sea view (${visualSpan.toFixed(0)}°) for visual reference. ECDIS operators primarily look at their console chart display but need periodic sea view for situational awareness.`;
+      if (monsVisible >= N * 0.4) {
+        roleAdvice += `${monsVisible} of ${N} monitors visible. ECDIS operators primarily use their console chart display but can glance up for situational awareness.`;
       } else {
-        roleAdvice += `Very limited sea view (${visualSpan.toFixed(0)}°). While ECDIS work is console-focused, having almost no window view reduces the operator's situational awareness during training.`;
+        roleAdvice += `Only ${monsVisible} of ${N} monitors visible. While ECDIS work is console-focused, having almost no window view reduces the operator's situational awareness during training.`;
       }
     }
+    if (behindNote) roleAdvice += behindNote;
 
     const stationStatus =
-      (cp.role === 'conning' && visualSpan < 120) ||
-      (cp.role === 'radar' && visualSpan < 80) ||
-      (cp.role === 'ecdis' && visualSpan < 60) ? 'warn' : 'pass';
+      (cp.role === 'conning' && monsComfort < 3) ||
+      (cp.role === 'radar' && monsVisible < Math.ceil(N * 0.5)) ||
+      (cp.role === 'ecdis' && monsVisible < Math.ceil(N * 0.3)) ? 'warn' : 'pass';
 
     checks.push({
       section: 'Per-Console Sea View',
       badge: stationStatus,
-      label: `${cp.name}: ${monsInFront} monitor${monsInFront !== 1 ? 's' : ''} in front, ${visualSpan.toFixed(0)}° total sea view`,
+      label: `${cp.name}: ${monsComfort} comfortable + ${monsVisible - monsComfort} peripheral = ${monsVisible} of ${N} monitors visible`,
       detail: roleAdvice,
     });
   });
