@@ -377,6 +377,7 @@
       <span id="overlay-model">Sharp PN-UN553S · 55″</span> <span id="overlay-orient">Portrait</span><br>
       Monitors face inward · Radius to front face<br>
       <button id="share-btn" onclick="openShareDialog()" title="Share this configuration">⬡ Share</button>
+      <button id="analyze-btn" onclick="openAnalysisDialog()" title="Analyze layout ergonomics">☲ Analyze</button>
     </div>
     <div id="grid-controls">
       <div id="grid-size-label">Grid: 10 cm</div>
@@ -399,6 +400,17 @@
         <div class="share-btns">
           <button id="share-close-btn" onclick="closeShareDialog()">Close</button>
           <button id="share-copy-btn" onclick="copyShareLink()">Copy Link</button>
+        </div>
+      </div>
+    </div>
+    <!-- Analysis dialog -->
+    <div id="analysis-backdrop" onclick="closeAnalysisBackdrop(event)">
+      <div id="analysis-dialog">
+        <h3>☲ Layout Ergonomic Analysis</h3>
+        <div id="analysis-summary"></div>
+        <div id="analysis-body"></div>
+        <div class="share-btns">
+          <button id="analysis-close-btn" onclick="closeAnalysisDialog()">Close</button>
         </div>
       </div>
     </div>

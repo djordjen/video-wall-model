@@ -1443,6 +1443,423 @@ window.copyShareLink = function () {
   }).catch(() => { document.getElementById('share-url').select(); document.execCommand('copy'); });
 };
 
+// ── Layout Ergonomic Analysis ──────────────────────────────────────────────
+window.openAnalysisDialog = function () {
+  const analysis = analyzeLayout();
+  document.getElementById('analysis-summary').innerHTML = analysis.summary;
+  document.getElementById('analysis-body').innerHTML = analysis.body;
+  document.getElementById('analysis-backdrop').classList.add('open');
+};
+window.closeAnalysisBackdrop = e => {
+  if (e.target === document.getElementById('analysis-backdrop'))
+    document.getElementById('analysis-backdrop').classList.remove('open');
+};
+window.closeAnalysisDialog = () => document.getElementById('analysis-backdrop').classList.remove('open');
+
+function analyzeLayout() {
+  const N = getN();
+  const R_front = getR();          // metres
+  const R_front_cm = R_front * 100;
+  const elev = getElev();          // metres
+  const elev_cm = elev * 100;
+  const consoleDist = getConsoleDist(); // metres
+  const consoleDist_cm = consoleDist * 100;
+  const landscape = document.getElementById('o-landscape').checked;
+  const orient = landscape ? 'Landscape' : 'Portrait';
+
+  // Arc geometry
+  const thetaStep = 2 * Math.atan(mW / (2 * R_front));
+  const totalArc = N * thetaStep;
+  const totalArcDeg = totalArc * 180 / Math.PI;
+  const thetaStepDeg = thetaStep * 180 / Math.PI;
+  const R_front_min = mW / (2 * Math.tan(Math.PI / (2 * N)));
+
+  // Console positions (matching the FBX layout logic)
+  // Central console ~0.8m wide, side consoles ~0.6m wide
+  // IMPORTANT: The video wall monitors simulate the view through bridge windows
+  // (sea, horizon, vessels, coastline). ECDIS, RADAR, conning instruments and
+  // controls are located ON the consoles themselves (screens on top, controls
+  // on the work surface), NOT on the video wall monitors.
+  const centralW = 0.80, sideW = 0.60;
+  const cx = centralW / 2 + sideW / 2; // 0.7m
+  const consolePositions = [
+    { name: 'ECDIS (port)',      x: -(cx + sideW), role: 'ecdis' },
+    { name: 'RADAR (port)',      x: -cx,           role: 'radar' },
+    { name: 'Conning (central)', x: 0,             role: 'conning' },
+    { name: 'RADAR (stbd)',      x: +cx,           role: 'radar' },
+    { name: 'ECDIS (stbd)',      x: +(cx + sideW), role: 'ecdis' },
+  ];
+
+  // Monitor model name
+  const monSel = document.getElementById('monitor-model-select');
+  const monName = monSel.options[monSel.selectedIndex]?.text || 'Unknown';
+
+  // Collect all checks
+  const checks = [];
+  const suggestions = [];
+
+  // ── 1. ARC SPAN ──────────────────────────────────────────────────────────
+  // The video wall simulates the view through bridge windows. A full 180°
+  // arc provides a realistic panoramic sea view matching a real bridge.
+  const arcStatus = totalArcDeg >= 175 ? 'pass' : totalArcDeg >= 140 ? 'warn' : 'fail';
+  checks.push({
+    section: 'Window View Coverage',
+    badge: arcStatus,
+    label: `Total arc span: ${totalArcDeg.toFixed(1)}°`,
+    detail: totalArcDeg >= 180
+      ? 'Full 180° panoramic sea view achieved — matches a real bridge window layout for complete situational awareness.'
+      : totalArcDeg >= 175
+        ? 'Near-complete panoramic view. Minimal peripheral blind spots in the simulated window view.'
+        : totalArcDeg >= 140
+          ? 'Moderate view coverage. Peripheral sea areas not visible — trainees may miss approaching vessels or hazards from the sides.'
+          : 'Limited view coverage. Significant blind spots — does not realistically simulate a full bridge window layout.',
+  });
+
+  if (totalArcDeg < 175) {
+    const neededR = R_front_min * 100;
+    suggestions.push(`To achieve a full 180° panoramic sea view with ${N} monitors, reduce the radius to ≤ ${neededR.toFixed(0)} cm (currently ${R_front_cm.toFixed(0)} cm). Alternatively, add more monitors.`);
+  }
+  if (totalArcDeg > 180) {
+    checks.push({
+      section: 'Window View Coverage',
+      badge: 'warn',
+      label: `Arc exceeds 180° (${totalArcDeg.toFixed(1)}°)`,
+      detail: 'Monitors wrap past 180° — outermost screens are behind the operator and no longer simulate a natural forward-facing window view. Consider increasing radius or reducing monitor count.',
+    });
+  }
+
+  // ── 2. VIEWING DISTANCE (window view immersion) ──────────────────────────
+  // For window simulation, the monitors should be far enough to feel like
+  // windows (not screens pressed against the face), but close enough for
+  // the image to fill the visual field convincingly.
+  // Real bridge windows are typically 1.5–3 m from the officer.
+  const diagM = Math.sqrt(mW * mW + mH * mH);
+  const diagCm = diagM * 100;
+  const minImmersive = 100, maxImmersive = 300;
+
+  let vdStatus, vdDetail;
+  if (R_front_cm >= minImmersive && R_front_cm <= maxImmersive) {
+    vdStatus = 'pass';
+    vdDetail = `Viewing distance (${R_front_cm.toFixed(0)} cm) is within the realistic range for simulating bridge windows (${minImmersive}–${maxImmersive} cm). ` +
+      'The sea view should feel natural and immersive from the operator positions.';
+  } else if (R_front_cm < minImmersive) {
+    vdStatus = 'warn';
+    vdDetail = `Viewing distance (${R_front_cm.toFixed(0)} cm) is very close. ` +
+      'Monitors may feel like screens rather than windows. Pixel structure may be visible, breaking immersion.';
+    suggestions.push(`Consider increasing the radius to at least ${minImmersive} cm so the monitors feel more like bridge windows than close-up displays.`);
+  } else {
+    vdStatus = 'warn';
+    vdDetail = `Viewing distance (${R_front_cm.toFixed(0)} cm) is far. ` +
+      'The sea view may appear small and distant, reducing the immersive window effect.';
+    suggestions.push(`For a realistic bridge window feel, consider reducing the radius to ≤ ${maxImmersive} cm.`);
+  }
+  checks.push({
+    section: 'Viewing Distance & Immersion',
+    badge: vdStatus,
+    label: `Radius to monitor front: ${R_front_cm.toFixed(0)} cm`,
+    detail: vdDetail,
+  });
+
+  // Diagonal-based check for window immersion
+  const diagRatio = R_front_cm / diagCm;
+  checks.push({
+    section: 'Viewing Distance & Immersion',
+    badge: diagRatio >= 0.8 && diagRatio <= 3.0 ? 'pass' : 'warn',
+    label: `Viewing distance / diagonal ratio: ${diagRatio.toFixed(1)}× (screen diagonal: ${diagCm.toFixed(0)} cm)`,
+    detail: diagRatio >= 0.8 && diagRatio <= 3.0
+      ? 'Good ratio — monitors fill enough of the visual field to simulate realistic bridge windows.'
+      : diagRatio < 0.8
+        ? 'Operator is very close relative to screen size — pixel structure and bezels will be prominent, breaking the window illusion.'
+        : 'Monitors subtend a small visual angle at this distance — the sea view may not feel immersive enough for effective training.',
+  });
+
+  // ── 3. PER-CONSOLE VIEWING ANALYSIS ──────────────────────────────────────
+  // Each operator needs a convincing view of the "sea" through the video wall.
+  // The key question: from each console position, how much of the panoramic
+  // sea view can the operator see, and does it feel like looking out of windows?
+  const halfArc = totalArc / 2;
+  consolePositions.forEach(cp => {
+    const operatorZ = consoleDist;
+    const dx = cp.x;
+
+    // Find nearest monitor to this operator
+    const operatorAngle = Math.atan2(dx, R_front);
+    const nearestIdx = Math.round(operatorAngle / thetaStep + (N - 1) / 2);
+    const clampedIdx = Math.max(0, Math.min(N - 1, nearestIdx));
+    const nearestMonitorAngle = (clampedIdx - (N - 1) / 2) * thetaStep;
+
+    const monX = R_front * Math.sin(nearestMonitorAngle);
+    const monZ = -R_front * Math.cos(nearestMonitorAngle);
+    const opZ = operatorZ;
+    const distToNearest = Math.sqrt((cp.x - monX) * (cp.x - monX) + (opZ + monZ) * (opZ + monZ));
+    const distToNearestCm = distToNearest * 100;
+
+    // Visual span of the entire video wall from this position
+    const leftMonX = R_front * Math.sin(-halfArc);
+    const leftMonZ = -R_front * Math.cos(-halfArc);
+    const rightMonX = R_front * Math.sin(halfArc);
+    const rightMonZ = -R_front * Math.cos(halfArc);
+
+    const angleToLeft = Math.atan2(leftMonX - cp.x, -(leftMonZ + opZ)) * 180 / Math.PI;
+    const angleToRight = Math.atan2(rightMonX - cp.x, -(rightMonZ + opZ)) * 180 / Math.PI;
+    const visualSpan = Math.abs(angleToRight - angleToLeft);
+
+    // How many monitors are directly in front of this operator (within ±45°)
+    let monsInFront = 0;
+    for (let i = 0; i < N; i++) {
+      const mAngle = (i - (N - 1) / 2) * thetaStep;
+      const mx = R_front * Math.sin(mAngle);
+      const mz = -R_front * Math.cos(mAngle);
+      const viewAngle = Math.abs(Math.atan2(mx - cp.x, -(mz + opZ)) * 180 / Math.PI);
+      if (viewAngle <= 45) monsInFront++;
+    }
+
+    let roleAdvice = '';
+    if (cp.role === 'conning') {
+      roleAdvice = 'Primary lookout and command position. ';
+      if (visualSpan >= 150) {
+        roleAdvice += `Excellent sea view coverage (${visualSpan.toFixed(0)}°) — the officer can observe the full panoramic scene, simulating a real bridge window view.`;
+      } else if (visualSpan >= 120) {
+        roleAdvice += `Adequate sea view (${visualSpan.toFixed(0)}°), but peripheral vision is limited. In a real bridge, the OOW would see more to port and starboard.`;
+      } else {
+        roleAdvice += `Narrow sea view (${visualSpan.toFixed(0)}°) — the conning officer cannot see approaching traffic from the sides, reducing training realism.`;
+      }
+    } else if (cp.role === 'radar') {
+      roleAdvice = `RADAR operator position (instruments on console). `;
+      if (visualSpan >= 100) {
+        roleAdvice += `Good sea view (${visualSpan.toFixed(0)}°) — allows visual correlation between RADAR targets on the console screen and the simulated sea view.`;
+      } else {
+        roleAdvice += `Limited sea view (${visualSpan.toFixed(0)}°) — may be harder to visually correlate RADAR targets with the outside view.`;
+      }
+    } else {
+      roleAdvice = `ECDIS operator position (chart display on console). `;
+      if (visualSpan >= 80) {
+        roleAdvice += `Adequate sea view (${visualSpan.toFixed(0)}°) for visual reference. ECDIS operators primarily look at their console chart display but need periodic sea view for situational awareness.`;
+      } else {
+        roleAdvice += `Very limited sea view (${visualSpan.toFixed(0)}°). While ECDIS work is console-focused, having almost no window view reduces the operator's situational awareness during training.`;
+      }
+    }
+
+    const stationStatus =
+      (cp.role === 'conning' && visualSpan < 120) ||
+      (cp.role === 'radar' && visualSpan < 80) ||
+      (cp.role === 'ecdis' && visualSpan < 60) ? 'warn' : 'pass';
+
+    checks.push({
+      section: 'Per-Console Sea View',
+      badge: stationStatus,
+      label: `${cp.name}: ${monsInFront} monitor${monsInFront !== 1 ? 's' : ''} in front, ${visualSpan.toFixed(0)}° total sea view`,
+      detail: roleAdvice,
+    });
+  });
+
+  // ── 4. MONITOR HEIGHT / ELEVATION ────────────────────────────────────────
+  // For window simulation, monitors should be positioned where real bridge
+  // windows would be — roughly from waist height to above eye level,
+  // simulating the view through the bridge front windows.
+  const monitorCenterY = elev + mH / 2;   // metres
+  const monitorTopY = elev + mH;
+  const monitorBottomY = elev;
+  const eyeLevel = EYE_Y; // 1.65m
+
+  const centerOffsetCm = (monitorCenterY - eyeLevel) * 100;
+
+  // Real bridge windows typically have their center near eye level or slightly
+  // above, with the window sill around waist/chest height (90–120 cm).
+  let elevStatus, elevDetail;
+  if (monitorBottomY >= 0.80 && monitorBottomY <= 1.30 && monitorTopY >= eyeLevel) {
+    elevStatus = 'pass';
+    elevDetail = `Monitors span ${elev_cm.toFixed(0)}–${(monitorTopY * 100).toFixed(0)} cm. ` +
+      'Bottom edge simulates a realistic window sill height, and monitors extend above eye level — ' +
+      'closely matching real bridge window placement.';
+  } else if (monitorBottomY < 0.80) {
+    elevStatus = 'warn';
+    elevDetail = `Monitor bottom at ${elev_cm.toFixed(0)} cm is below typical window sill height (~80–120 cm). ` +
+      'Real bridge windows do not extend this low. Consider raising elevation for realism.';
+    suggestions.push(`Raise elevation to at least 80 cm to simulate a realistic bridge window sill height.`);
+  } else if (monitorTopY < eyeLevel) {
+    elevStatus = 'warn';
+    elevDetail = `Monitors top out at ${(monitorTopY * 100).toFixed(0)} cm, below eye level (${(eyeLevel * 100).toFixed(0)} cm). ` +
+      'Real bridge windows extend above eye level. The sea view will appear unnaturally low.';
+    suggestions.push(`Lower the elevation or use taller (portrait) monitors so the top edge extends above eye level (${(eyeLevel * 100).toFixed(0)} cm).`);
+  } else if (monitorBottomY > 1.30) {
+    elevStatus = 'warn';
+    elevDetail = `Monitor bottom at ${elev_cm.toFixed(0)} cm is quite high — the operator must look up. ` +
+      'Real bridge windows start around chest height (~90–120 cm).';
+    suggestions.push(`Lower elevation to ~90–120 cm for a natural window sill position.`);
+  } else {
+    elevStatus = 'pass';
+    elevDetail = `Monitor placement (${elev_cm.toFixed(0)}–${(monitorTopY * 100).toFixed(0)} cm) is reasonable for bridge window simulation.`;
+  }
+  checks.push({
+    section: 'Window Height & Placement',
+    badge: elevStatus,
+    label: `Monitors at ${elev_cm.toFixed(0)}–${(monitorTopY * 100).toFixed(0)} cm (eye level: ${(eyeLevel * 100).toFixed(0)} cm)`,
+    detail: elevDetail,
+  });
+
+  // Vertical viewing angle
+  const vertAngleTop = Math.atan2(monitorTopY - eyeLevel, R_front) * 180 / Math.PI;
+  const vertAngleBottom = Math.atan2(eyeLevel - monitorBottomY, R_front) * 180 / Math.PI;
+  const vertAngleTotal = vertAngleTop + vertAngleBottom;
+  checks.push({
+    section: 'Window Height & Placement',
+    badge: 'info',
+    label: `Vertical viewing angle: ${vertAngleTotal.toFixed(1)}° (${vertAngleTop.toFixed(1)}° above, ${vertAngleBottom.toFixed(1)}° below eye line)`,
+    detail: `${orient} orientation: ` +
+      (orient === 'Portrait'
+        ? 'Tall monitors maximize vertical coverage — good for simulating full-height bridge windows that show both sea and sky.'
+        : 'Wide monitors cover more horizontal arc per unit but are shorter vertically — may need more monitors for the same arc span.'),
+  });
+
+  // ── 5. CONSOLE-TO-MONITOR DISTANCE ────────────────────────────────────────
+  // The space between the console back and the monitor front is where
+  // the operators stand. It must allow comfortable movement between consoles,
+  // clear passage, and enough room for emergency egress (SOLAS requirements).
+  let cdistStatus, cdistDetail;
+  if (consoleDist_cm >= 60 && consoleDist_cm <= 120) {
+    cdistStatus = 'pass';
+    cdistDetail = `Standing space (${consoleDist_cm.toFixed(0)} cm) allows comfortable movement between consoles and sufficient room for operators to work at each station.`;
+  } else if (consoleDist_cm < 60) {
+    cdistStatus = 'warn';
+    cdistDetail = `Standing space (${consoleDist_cm.toFixed(0)} cm) is tight. ` +
+      'Operators may not have enough room to move between consoles or pass behind each other. ' +
+      'Also limits emergency egress paths (SOLAS consideration).';
+    suggestions.push('Increase console-to-monitor distance to at least 60 cm to allow operators to stand, move between consoles, and maintain clear egress paths.');
+  } else {
+    cdistStatus = consoleDist_cm <= 150 ? 'pass' : 'warn';
+    cdistDetail = consoleDist_cm <= 150
+      ? `Standing space (${consoleDist_cm.toFixed(0)} cm) is generous — good for a training environment where instructors may also need to move around.`
+      : `Standing space (${consoleDist_cm.toFixed(0)} cm) is very large. The video wall may feel detached from the consoles, ` +
+        'reducing the sense of being on a real bridge.';
+  }
+  checks.push({
+    section: 'Operator Standing Space',
+    badge: cdistStatus,
+    label: `Console back to monitor front: ${consoleDist_cm.toFixed(0)} cm`,
+    detail: cdistDetail,
+  });
+
+  // ── 6. MONITOR COUNT & ORIENTATION ────────────────────────────────────────
+  checks.push({
+    section: 'Configuration Overview',
+    badge: 'info',
+    label: `${N} × ${monName} in ${orient} orientation`,
+    detail: `Each monitor subtends ${thetaStepDeg.toFixed(1)}° of the arc. ` +
+      (N >= 7 ? 'Good monitor count for a full panoramic bridge window simulation.' :
+        N >= 5 ? 'Moderate count — provides a reasonable sea view but may lack peripheral coverage.' :
+          'Low monitor count — the simulated window view will have limited coverage, reducing training realism.'),
+  });
+
+  // Bezel impact on immersion
+  const bezelMm = BZ * 1000;
+  if (bezelMm > 3) {
+    checks.push({
+      section: 'Configuration Overview',
+      badge: 'warn',
+      label: `Bezel width: ${bezelMm.toFixed(1)} mm`,
+      detail: 'Visible bezels between monitors break the illusion of a continuous window view. ' +
+        'For bridge simulation, narrow-bezel or seamless monitors (< 3 mm) are preferred to create a convincing uninterrupted sea panorama.',
+    });
+    suggestions.push('Consider using narrow-bezel monitors (< 3 mm bezel-to-bezel) for a more seamless and realistic window simulation.');
+  } else {
+    checks.push({
+      section: 'Configuration Overview',
+      badge: 'pass',
+      label: `Bezel width: ${bezelMm.toFixed(1)} mm`,
+      detail: 'Narrow bezels help create a convincing continuous window view with minimal visual interruption between monitors.',
+    });
+  }
+
+  // ── 7. MINIMUM RADIUS CHECK ────────────────────────────────────────────────
+  if (R_front_cm < R_front_min * 100) {
+    checks.push({
+      section: 'Configuration Overview',
+      badge: 'fail',
+      label: `Radius (${R_front_cm.toFixed(0)} cm) is below minimum for 180° (${(R_front_min * 100).toFixed(0)} cm)`,
+      detail: 'Monitors wrap past 180° — outermost screens are behind the operator and no longer simulate forward-facing windows.',
+    });
+  }
+
+  // ── 8. TRAINING REALISM NOTES ─────────────────────────────────────────────
+  checks.push({
+    section: 'Training Realism',
+    badge: 'info',
+    label: 'Bridge window simulation principles',
+    detail: 'The video wall replicates the view through bridge front windows (sea, sky, horizon, vessels, coastline). ' +
+      'All navigation instruments (ECDIS, RADAR, conning controls, telegraph, steering) are located on the console surfaces below. ' +
+      'For effective training, the sea view should be immersive enough that trainees develop proper lookout habits — ' +
+      'scanning the horizon, identifying vessels, and correlating visual observations with their console instruments.',
+  });
+
+  // IMO reference
+  checks.push({
+    section: 'Training Realism',
+    badge: 'info',
+    label: 'IMO STCW / MSC.191(79) considerations',
+    detail: 'Bridge simulators should provide a realistic field of vision to train proper lookout duties (COLREG Rule 5). ' +
+      'The panoramic display should cover at least the forward arc visible from the bridge. ' +
+      'Monitor placement should not obstruct line of sight between console operators, ' +
+      'and the overall layout should replicate realistic bridge ergonomics for effective competency training.',
+  });
+
+  // ── SCORING ──────────────────────────────────────────────────────────────
+  const passCount = checks.filter(c => c.badge === 'pass').length;
+  const warnCount = checks.filter(c => c.badge === 'warn').length;
+  const failCount = checks.filter(c => c.badge === 'fail').length;
+  const scoredCount = passCount + warnCount + failCount;
+  const score = scoredCount > 0 ? Math.round((passCount / scoredCount) * 100) : 0;
+  const scoreClass = score >= 75 ? 'good' : score >= 50 ? 'fair' : 'poor';
+  const scoreLabel = score >= 75 ? 'Good' : score >= 50 ? 'Fair' : 'Needs Improvement';
+
+  // ── BUILD HTML ───────────────────────────────────────────────────────────
+  const summaryHTML = `
+    <span class="score ${scoreClass}">${score}%</span>
+    <strong>${scoreLabel}</strong> — ${passCount} passed, ${warnCount} warning${warnCount !== 1 ? 's' : ''}, ${failCount} issue${failCount !== 1 ? 's' : ''}
+    <br><span style="color:#5a7a9a;font-size:11px">
+      ${N} monitors · ${orient} · R = ${R_front_cm.toFixed(0)} cm · Arc = ${totalArcDeg.toFixed(1)}° · Elev = ${elev_cm.toFixed(0)} cm
+    </span>`;
+
+  // Group checks by section
+  const sections = [];
+  const sectionOrder = [];
+  checks.forEach(c => {
+    if (!sections[c.section]) {
+      sections[c.section] = [];
+      sectionOrder.push(c.section);
+    }
+    sections[c.section].push(c);
+  });
+
+  let bodyHTML = '';
+  sectionOrder.forEach(sec => {
+    bodyHTML += `<div class="analysis-section">`;
+    bodyHTML += `<div class="analysis-section-title">${sec}</div>`;
+    sections[sec].forEach(c => {
+      const badgeChar = c.badge === 'pass' ? '✓' : c.badge === 'warn' ? '!' : c.badge === 'fail' ? '✕' : 'i';
+      bodyHTML += `<div class="analysis-item">
+        <span class="analysis-badge ${c.badge}">${badgeChar}</span>
+        <div class="analysis-item-text">
+          <div class="label">${c.label}</div>
+          <div class="detail">${c.detail}</div>
+        </div>
+      </div>`;
+    });
+    bodyHTML += `</div>`;
+  });
+
+  if (suggestions.length > 0) {
+    bodyHTML += `<div class="analysis-section">`;
+    bodyHTML += `<div class="analysis-section-title">Suggestions for Improvement</div>`;
+    suggestions.forEach(s => {
+      bodyHTML += `<div class="analysis-suggestion"><strong>→</strong> ${s}</div>`;
+    });
+    bodyHTML += `</div>`;
+  }
+
+  return { summary: summaryHTML, body: bodyHTML };
+}
+
 window.changeGridSize = function (delta) {
   const next = Math.round((gridCellSize + delta) * 100) / 100;
   if (next < 0.1 || next > 5.0) return;
