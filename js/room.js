@@ -118,7 +118,7 @@ const switchLedMat = new THREE.MeshBasicMaterial({ color: 0x40ff40 });
 const switchLed = new THREE.Mesh(new THREE.SphereGeometry(0.004, 8, 8), switchLedMat);
 switchLed.position.set(0, -0.035, 0.005);
 switchGroup.add(switchLed);
-switchGroup.position.set(2.10, 1.30, 0.70);
+switchGroup.position.set(2.10, 1.30, 1.10);
 switchGroup.rotation.y = -Math.PI / 2;
 scene.add(switchGroup);
 
@@ -164,7 +164,7 @@ arrowDownMesh.rotation.z = Math.PI;
 arrowDownMesh.position.set(0, -0.025, 0.011);
 arrowDownMesh.name = 'garageDown';
 garageSwitchGroup.add(arrowDownMesh);
-garageSwitchGroup.position.set(2.10, 1.30, 0.85);
+garageSwitchGroup.position.set(2.10, 1.30, 0.95);
 garageSwitchGroup.rotation.y = -Math.PI / 2;
 scene.add(garageSwitchGroup);
 
