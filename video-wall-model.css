@@ -528,29 +528,10 @@ input[type="range"]::-webkit-slider-thumb {
 }
 
 /* Share button (inside top-right overlay) */
-#share-btn {
-  display: inline-block;
-  margin-top: 6px;
-  padding: 3px 9px;
-  background: #0d1826;
-  border: 1px solid #1e3a5a;
-  border-radius: 4px;
-  color: #3a7aaa;
-  font-size: 10px;
-  cursor: pointer;
-  pointer-events: auto;
-  transition: all 0.15s;
-}
-
-#share-btn:hover {
-  border-color: #2a5a8a;
-  color: #6ac4f4;
-}
-
-/* Analyze button */
+#share-btn,
 #analyze-btn {
   display: inline-block;
-  margin-top: 6px;
+  margin-bottom: 4px;
   margin-left: 4px;
   padding: 3px 9px;
   background: #0d1826;
@@ -563,6 +544,9 @@ input[type="range"]::-webkit-slider-thumb {
   transition: all 0.15s;
 }
 
+#share-btn { margin-left: 0; }
+
+#share-btn:hover,
 #analyze-btn:hover {
   border-color: #2a5a8a;
   color: #6ac4f4;
@@ -1014,4 +998,238 @@ body.top-view .wall-dim-label {
   border-color: rgba(0, 0, 0, 0.4);
   color: #111;
   text-shadow: none;
+}
+
+/* ── Report & Export 3D buttons ────────────────────────────────────── */
+#report-btn,
+#export3d-btn {
+  display: inline-block;
+  margin-bottom: 4px;
+  margin-left: 4px;
+  padding: 3px 9px;
+  background: #0d1826;
+  border: 1px solid #1e3a5a;
+  border-radius: 4px;
+  color: #3a7aaa;
+  font-size: 10px;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: all 0.15s;
+}
+
+#report-btn:hover,
+#export3d-btn:hover {
+  border-color: #2a5a8a;
+  color: #6ac4f4;
+}
+
+/* ── Export 3D dialog ──────────────────────────────────────────────── */
+#export-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+}
+
+#export-backdrop.open {
+  display: flex;
+}
+
+#export-dialog {
+  background: #0d1826;
+  border: 1px solid #1e3a5a;
+  border-radius: 10px;
+  padding: 24px 28px;
+  width: 520px;
+  max-width: 94vw;
+  color: #c8d8e8;
+}
+
+#export-dialog h3 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #dff0ff;
+  margin-bottom: 10px;
+}
+
+.export-desc {
+  font-size: 12px;
+  color: #5a7a9a;
+  line-height: 1.6;
+  margin-bottom: 16px;
+}
+
+.export-formats {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.export-format-card {
+  background: #0a1520;
+  border: 1px solid #1e3a5a;
+  border-radius: 8px;
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.export-format-card:hover {
+  border-color: #3a8acd;
+  background: #0e1e30;
+}
+
+.export-format-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #6ac4f4;
+  margin-bottom: 4px;
+}
+
+.export-format-detail {
+  font-size: 11px;
+  color: #5a7a9a;
+  line-height: 1.5;
+}
+
+.export-status {
+  font-size: 12px;
+  text-align: center;
+  padding: 6px;
+  border-radius: 4px;
+  margin-bottom: 8px;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.export-status.show {
+  opacity: 1;
+}
+
+.export-status.success {
+  color: #40c080;
+  background: #0a2018;
+}
+
+.export-status.error {
+  color: #e04040;
+  background: #200a0a;
+}
+
+#export-close-btn {
+  background: #111e2e;
+  border: 1px solid #1e3a5a;
+  color: #4a6a8a;
+}
+
+#export-close-btn:hover {
+  color: #8ab8d8;
+}
+
+/* ── Keyboard shortcuts overlay ────────────────────────────────────── */
+#shortcuts-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+}
+
+#shortcuts-backdrop.open {
+  display: flex;
+}
+
+#shortcuts-dialog {
+  background: #0d1826;
+  border: 1px solid #1e3a5a;
+  border-radius: 10px;
+  padding: 24px 28px;
+  width: 520px;
+  max-width: 94vw;
+  color: #c8d8e8;
+}
+
+#shortcuts-dialog h3 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #dff0ff;
+  margin-bottom: 16px;
+}
+
+.shortcut-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 24px;
+  margin-bottom: 16px;
+}
+
+.shortcut-section-title {
+  font-size: 10px;
+  font-weight: 700;
+  color: #3a7aaa;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 6px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid #162840;
+}
+
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 12px;
+  color: #6a90b0;
+}
+
+.shortcut-row kbd {
+  display: inline-block;
+  min-width: 22px;
+  padding: 2px 6px;
+  background: #111e2e;
+  border: 1px solid #2a4a6a;
+  border-radius: 4px;
+  color: #8ab8d8;
+  font-family: 'Consolas', monospace;
+  font-size: 11px;
+  text-align: center;
+  line-height: 1.4;
+}
+
+#shortcut-hint {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  color: #2e4e6e;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: color 0.15s;
+  user-select: none;
+}
+
+#shortcut-hint:hover {
+  color: #5a8aba;
+}
+
+/* ── Top-view overrides for new buttons ────────────────────────────── */
+body.top-view #report-btn,
+body.top-view #export3d-btn {
+  background: #e8e8e8;
+  border-color: #aaa;
+  color: #333;
+}
+
+body.top-view #report-btn:hover,
+body.top-view #export3d-btn:hover {
+  border-color: #555;
+  color: #000;
 }

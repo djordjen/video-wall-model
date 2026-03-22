@@ -1,6 +1,7 @@
 import { state } from './state.js';
 import { consoleGroup, replaceGrid } from './scene-setup.js';
 import { analyzeLayout } from './analysis.js';
+import { tweenMultiple } from './transitions.js';
 
 // ── Share Dialog ─────────────────────────────────────────────────────────
 
@@ -287,14 +288,13 @@ export function loadPresets() {
         if (sel.value === '') return;
         const p = presets[parseInt(sel.value)];
 
-        // Monitor count
+        // Monitor count — set immediately (discrete value)
         const cntRadio = document.querySelector(`input[name="cnt"][value="${p.n}"]`);
         if (cntRadio) cntRadio.checked = true;
+        if (p.n !== undefined) state.set('monitorCount', parseInt(p.n));
 
-        // Build state update batch
-        const updates = {};
-        if (p.n !== undefined) updates.monitorCount = parseInt(p.n);
-
+        // Build tweened updates for numeric sliders
+        const tweenTargets = {};
         const mapping = [
           ['r',    'r-num',    'r-rng',    'radius'],
           ['elev', 'elev-num', 'elev-rng', 'elevation'],
@@ -304,20 +304,37 @@ export function loadPresets() {
         ];
         mapping.forEach(([key, numId, rngId, stateKey]) => {
           if (p[key] !== undefined) {
-            document.getElementById(numId).value = p[key];
-            document.getElementById(rngId).value = p[key];
-            updates[stateKey] = parseFloat(p[key]);
+            tweenTargets[stateKey] = parseFloat(p[key]);
           }
         });
 
         if (p.dist !== undefined) {
-          document.getElementById('cdist-num').value = p.dist;
-          document.getElementById('cdist-rng').value = p.dist;
-          updates.consoleDist = parseFloat(p.dist);
+          tweenTargets.consoleDist = parseFloat(p.dist);
         }
 
-        // Apply batch state update
-        state.update(updates);
+        // Animate numeric parameters smoothly
+        tweenMultiple(tweenTargets, 350);
+
+        // Keep UI sliders in sync during animation
+        const syncSliders = () => {
+          mapping.forEach(([key, numId, rngId, stateKey]) => {
+            if (tweenTargets[stateKey] !== undefined) {
+              const v = state.get(stateKey);
+              document.getElementById(numId).value = Math.round(v * 10) / 10;
+              document.getElementById(rngId).value = Math.round(v * 10) / 10;
+            }
+          });
+          if (tweenTargets.consoleDist !== undefined) {
+            const v = state.get('consoleDist');
+            document.getElementById('cdist-num').value = Math.round(v * 10) / 10;
+            document.getElementById('cdist-rng').value = Math.round(v * 10) / 10;
+          }
+        };
+        const syncInterval = setInterval(syncSliders, 20);
+        setTimeout(() => {
+          clearInterval(syncInterval);
+          syncSliders(); // final sync to exact targets
+        }, 400);
 
         // Monitor model (triggers its own events)
         if (p.model !== undefined) {

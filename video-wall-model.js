@@ -30,6 +30,9 @@ import {
   openAnalysisDialog, closeAnalysisBackdrop, closeAnalysisDialog,
   changeGridSize, toggleSection, resetLayoutPosition
 } from './js/ui.js';
+import { generateReport, setReportRefresh } from './js/report.js';
+import { exportGLB, exportOBJ, openExportDialog, closeExportDialog, closeExportBackdrop } from './js/export3d.js';
+import { initShortcuts, toggleShortcutsHelp, closeShortcutsHelp, closeShortcutsBackdrop } from './js/shortcuts.js';
 
 // ── Core refresh function ────────────────────────────────────────────────
 
@@ -123,10 +126,29 @@ window.closeAnalysisBackdrop = closeAnalysisBackdrop;
 window.closeAnalysisDialog = closeAnalysisDialog;
 window.changeGridSize = changeGridSize;
 window.resetLayoutPosition = resetLayoutPosition;
+window.generateReport = generateReport;
+window.exportGLB = exportGLB;
+window.exportOBJ = exportOBJ;
+window.openExportDialog = openExportDialog;
+window.closeExportDialog = closeExportDialog;
+window.closeExportBackdrop = closeExportBackdrop;
+window.toggleShortcutsHelp = toggleShortcutsHelp;
+window.closeShortcutsHelp = closeShortcutsHelp;
+window.closeShortcutsBackdrop = closeShortcutsBackdrop;
 
 // ── Initialize ───────────────────────────────────────────────────────────
 
 initUI();
+setReportRefresh(refresh);
+initShortcuts({
+  setCam: (mode) => setCam(mode, refresh, arcObjects),
+  refresh,
+  getArcObjects: () => arcObjects,
+  changeGridSize,
+  resetLayoutPosition,
+  openReport: generateReport,
+  openExport: openExportDialog,
+});
 loadConsoles(() => {
   updateConsoleGroupZ();
   checkCollisions();

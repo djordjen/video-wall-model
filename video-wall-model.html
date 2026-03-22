@@ -374,10 +374,13 @@
     <button id="panel-toggle" onclick="togglePanel()" title="Toggle panel">‹</button>
     <canvas id="c"></canvas>
     <div id="overlay">
-      <span id="overlay-model">Sharp PN-UN553S · 55″</span> <span id="overlay-orient">Portrait</span><br>
-      Monitors face inward · Radius to front face<br>
       <button id="share-btn" onclick="openShareDialog()" title="Share this configuration">⬡ Share</button>
       <button id="analyze-btn" onclick="openAnalysisDialog()" title="Analyze layout ergonomics">☲ Analyze</button>
+      <button id="report-btn" onclick="generateReport()" title="Export PDF report (E)">⎙ Report</button>
+      <button id="export3d-btn" onclick="openExportDialog()" title="Export 3D model (X)">⬢ Export 3D</button>
+      <br>
+      <span id="overlay-model">Sharp PN-UN553S · 55″</span> <span id="overlay-orient">Portrait</span><br>
+      Monitors face inward · Radius to front face
     </div>
     <div id="grid-controls">
       <div id="grid-size-label">Grid: 10 cm</div>
@@ -414,6 +417,72 @@
         </div>
       </div>
     </div>
+    <!-- Export 3D dialog -->
+    <div id="export-backdrop" onclick="closeExportBackdrop(event)">
+      <div id="export-dialog">
+        <h3>⬢ Export 3D Model</h3>
+        <p class="export-desc">Export the current layout (monitors, frames, consoles) as a 3D file for use in SketchUp, AutoCAD, Revit, Blender, and other CAD/BIM tools.</p>
+        <div class="export-formats">
+          <div class="export-format-card" onclick="exportGLB()">
+            <div class="export-format-name">GLB (glTF Binary)</div>
+            <div class="export-format-detail">Best for SketchUp, Blender, AutoCAD 2024+, Revit (via plugin). Modern universal 3D format. Includes materials and colors.</div>
+          </div>
+          <div class="export-format-card" onclick="exportOBJ()">
+            <div class="export-format-name">OBJ (Wavefront)</div>
+            <div class="export-format-detail">Most compatible format. Works with virtually all 3D software including older versions of AutoCAD, Revit, and SketchUp.</div>
+          </div>
+        </div>
+        <div id="export-status" class="export-status"></div>
+        <div class="share-btns">
+          <button id="export-close-btn" onclick="closeExportDialog()">Close</button>
+        </div>
+      </div>
+    </div>
+    <!-- Keyboard shortcuts help -->
+    <div id="shortcuts-backdrop" onclick="closeShortcutsBackdrop(event)">
+      <div id="shortcuts-dialog">
+        <h3>Keyboard Shortcuts</h3>
+        <div class="shortcut-grid">
+          <div class="shortcut-section">
+            <div class="shortcut-section-title">Camera</div>
+            <div class="shortcut-row"><kbd>1</kbd> <span>Orbit view</span></div>
+            <div class="shortcut-row"><kbd>2</kbd> <span>First-person view</span></div>
+            <div class="shortcut-row"><kbd>3</kbd> <span>Walk mode</span></div>
+            <div class="shortcut-row"><kbd>4</kbd> <span>Top view</span></div>
+          </div>
+          <div class="shortcut-section">
+            <div class="shortcut-section-title">Monitors</div>
+            <div class="shortcut-row"><kbd>+</kbd> <span>Add monitors</span></div>
+            <div class="shortcut-row"><kbd>-</kbd> <span>Remove monitors</span></div>
+          </div>
+          <div class="shortcut-section">
+            <div class="shortcut-section-title">Layout</div>
+            <div class="shortcut-row"><kbd>R</kbd> <span>Reset position</span></div>
+            <div class="shortcut-row"><kbd>[</kbd> <kbd>]</kbd> <span>Grid size</span></div>
+          </div>
+          <div class="shortcut-section">
+            <div class="shortcut-section-title">Toggles</div>
+            <div class="shortcut-row"><kbd>D</kbd> <span>Dimension lines</span></div>
+            <div class="shortcut-row"><kbd>C</kbd> <span>Collision detection</span></div>
+            <div class="shortcut-row"><kbd>F</kbd> <span>Steel frame</span></div>
+            <div class="shortcut-row"><kbd>P</kbd> <span>Side panel</span></div>
+          </div>
+          <div class="shortcut-section">
+            <div class="shortcut-section-title">Export</div>
+            <div class="shortcut-row"><kbd>E</kbd> <span>PDF report</span></div>
+            <div class="shortcut-row"><kbd>X</kbd> <span>Export 3D model</span></div>
+          </div>
+          <div class="shortcut-section">
+            <div class="shortcut-section-title">Other</div>
+            <div class="shortcut-row"><kbd>?</kbd> <span>This help</span></div>
+            <div class="shortcut-row"><kbd>Esc</kbd> <span>Close dialogs</span></div>
+          </div>
+        </div>
+        <div class="share-btns">
+          <button onclick="closeShortcutsHelp()">Close</button>
+        </div>
+      </div>
+    </div>
     <div id="overlay-cost">
       <span id="cost-lbl">TOTAL Cost: —</span>
       <span id="cost-comment"></span>
@@ -425,6 +494,7 @@
       <span id="cam-look-lbl"></span><br>
       <span id="cam-fov-lbl"></span>
     </div>
+    <div id="shortcut-hint" onclick="toggleShortcutsHelp()" title="Keyboard shortcuts">? Shortcuts</div>
   </div>
 
   <!-- ── Three.js ───────────────────────────────────────────────────────────── -->

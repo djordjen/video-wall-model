@@ -8,7 +8,7 @@ scene.fog = new THREE.FogExp2(0x060c14, 0.018);
 
 export const vp = document.getElementById('viewport');
 export const canvas = document.getElementById('c');
-export const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+export const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
