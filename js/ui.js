@@ -166,6 +166,14 @@ export function initUI() {
     state.set('collisionEnabled', e.target.checked);
   });
 
+  document.getElementById('opt-view-angles').addEventListener('change', e => {
+    state.set('viewAnglesVisible', e.target.checked);
+  });
+
+  document.getElementById('opt-egress').addEventListener('change', e => {
+    state.set('egressVisible', e.target.checked);
+  });
+
   document.getElementById('opt-frame').addEventListener('change', e => {
     state.set('frameVisible', e.target.checked);
   });

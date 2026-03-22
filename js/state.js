@@ -82,6 +82,8 @@ export const state = new AppState({
   consoleTransparent: true,
   dimLinesVisible: true,
   collisionEnabled: true,
+  viewAnglesVisible: false,
+  egressVisible: false,
 
   // Camera
   cameraMode: 'orbit',
@@ -104,6 +106,7 @@ export const state = new AppState({
   westWallInnerX: NaN,
   southWallInnerZ: NaN,
   roomCeilingInnerY: NaN,
+  garageDoorEastX: NaN,
 
   // Console geometry (set once after console FBX loads)
   consoleBackZLocal: 0,

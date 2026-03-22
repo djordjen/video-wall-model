@@ -920,6 +920,44 @@ input[type="range"]::-webkit-slider-thumb {
   text-shadow: 0 0 6px rgba(96, 200, 255, 0.35);
 }
 
+/* ── Viewing angle labels ──────────────────────────────────────────────── */
+.view-angle-label {
+  background: rgba(6, 12, 20, 0.85);
+  border: 1px solid;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-weight: bold;
+  border-radius: 3px;
+  pointer-events: none;
+  white-space: nowrap;
+  letter-spacing: 0.3px;
+}
+
+.view-angle-eye-label {
+  color: #60a0ff;
+  font-size: 8px;
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-weight: bold;
+  letter-spacing: 1.5px;
+  pointer-events: none;
+  white-space: nowrap;
+  text-shadow: 0 0 6px rgba(96, 160, 255, 0.5);
+}
+
+/* ── Egress path labels ────────────────────────────────────────────────── */
+.egress-label {
+  background: rgba(6, 12, 20, 0.82);
+  border: 1px solid;
+  padding: 2px 7px;
+  font-size: 10px;
+  font-family: 'Consolas', 'Courier New', monospace;
+  border-radius: 3px;
+  pointer-events: none;
+  white-space: nowrap;
+  letter-spacing: 0.3px;
+}
+
 /* ── Top-view print-ready overrides ──────────────────────────────────────── */
 body.top-view #overlay {
   color: #333;
@@ -998,6 +1036,24 @@ body.top-view .wall-dim-label {
   border-color: rgba(0, 0, 0, 0.4);
   color: #111;
   text-shadow: none;
+}
+
+body.top-view .view-angle-label {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(0, 0, 0, 0.4) !important;
+  color: #111 !important;
+  text-shadow: none !important;
+}
+
+body.top-view .view-angle-eye-label {
+  color: #333;
+  text-shadow: none;
+}
+
+body.top-view .egress-label {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(0, 0, 0, 0.4) !important;
+  color: #111 !important;
 }
 
 /* ── Report & Export 3D buttons ────────────────────────────────────── */

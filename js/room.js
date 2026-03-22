@@ -330,6 +330,7 @@ export function loadRoom() {
     const gdHitsW = gdRay.intersectObject(roomModel, true);
     const beamWestX = gdHitsW.length > 0 ? gdHitsW[0].point.x : westWallInnerX;
 
+    state.set('garageDoorEastX', beamEastX);
     const beamCenterX = (beamEastX + beamWestX) / 2;
     gdRay.set(new THREE.Vector3(beamCenterX, 0, roomMidZ), new THREE.Vector3(0, 1, 0));
     const gdHitsB = gdRay.intersectObject(roomModel, true);

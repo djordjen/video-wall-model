@@ -24,6 +24,8 @@ import {
   updateConsoleGroupZ, applyDimLinesVisibility, updateWallDimLines
 } from './js/dimensions.js';
 import { checkCollisions } from './js/collision.js';
+import { updateViewingAngles, applyViewAnglesVisibility, viewAngleGroup } from './js/viewing-angles.js';
+import { updateEgressPaths, applyEgressVisibility, egressGroup } from './js/egress.js';
 import {
   initUI, loadMonitorModels, loadPresets,
   openShareDialog, closeShareBackdrop, closeShareDialog, copyShareLink,
@@ -43,6 +45,8 @@ function refresh() {
   applyDimLinesVisibility(arcObjects);
   updateScreenGlowLights();
   checkCollisions();
+  updateViewingAngles();
+  updateEgressPaths();
   if (topActive) { applyTopViewToSceneObjects(arcObjects); fitTopCam(); }
 }
 
@@ -73,11 +77,16 @@ layoutKeys.forEach(key => {
 state.addEventListener('change:consoleDist', () => {
   updateConsoleGroupZ();
   checkCollisions();
+  updateViewingAngles();
+  updateEgressPaths();
 });
 
 // Layout position → move group
 ['layoutX', 'layoutZ', 'layoutRot'].forEach(key => {
-  state.addEventListener(`change:${key}`, updateLayoutPosition);
+  state.addEventListener(`change:${key}`, () => {
+    updateLayoutPosition();
+    updateEgressPaths();
+  });
 });
 
 // Frame visibility/type → rebuild frame
@@ -102,6 +111,18 @@ state.addEventListener('change:dimLinesVisible', () => {
 // Collision toggle
 state.addEventListener('change:collisionEnabled', () => {
   checkCollisions();
+});
+
+// Viewing angles toggle
+state.addEventListener('change:viewAnglesVisible', () => {
+  applyViewAnglesVisibility();
+  updateViewingAngles();
+});
+
+// Egress paths toggle
+state.addEventListener('change:egressVisible', () => {
+  applyEgressVisibility();
+  updateEgressPaths();
 });
 
 // Monitor price change → update cost

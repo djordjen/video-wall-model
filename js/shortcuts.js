@@ -103,6 +103,24 @@ function handleKey(e) {
       break;
     }
 
+    // Toggle viewing angles
+    case 'v':
+    case 'V': {
+      const cb = document.getElementById('opt-view-angles');
+      cb.checked = !cb.checked;
+      state.set('viewAnglesVisible', cb.checked);
+      break;
+    }
+
+    // Toggle egress paths
+    case 'g':
+    case 'G': {
+      const cb = document.getElementById('opt-egress');
+      cb.checked = !cb.checked;
+      state.set('egressVisible', cb.checked);
+      break;
+    }
+
     // Toggle steel frame
     case 'f':
     case 'F': {
