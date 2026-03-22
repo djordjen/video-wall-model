@@ -25,7 +25,9 @@ import {
 } from './js/dimensions.js';
 import { checkCollisions } from './js/collision.js';
 import { updateViewingAngles, applyViewAnglesVisibility, viewAngleGroup } from './js/viewing-angles.js';
+import { updateFOVCones, applyFOVVisibility, fovGroup } from './js/fov-cones.js';
 import { updateEgressPaths, applyEgressVisibility, egressGroup } from './js/egress.js';
+import { updateHeatmap, applyHeatmapVisibility, heatmapGroup } from './js/heatmap.js';
 import {
   initUI, loadMonitorModels, loadPresets,
   openShareDialog, closeShareBackdrop, closeShareDialog, copyShareLink,
@@ -46,7 +48,9 @@ function refresh() {
   updateScreenGlowLights();
   checkCollisions();
   updateViewingAngles();
+  updateFOVCones();
   updateEgressPaths();
+  updateHeatmap();
   if (topActive) { applyTopViewToSceneObjects(arcObjects); fitTopCam(); }
 }
 
@@ -78,7 +82,9 @@ state.addEventListener('change:consoleDist', () => {
   updateConsoleGroupZ();
   checkCollisions();
   updateViewingAngles();
+  updateFOVCones();
   updateEgressPaths();
+  updateHeatmap();
 });
 
 // Layout position → move group
@@ -86,6 +92,7 @@ state.addEventListener('change:consoleDist', () => {
   state.addEventListener(`change:${key}`, () => {
     updateLayoutPosition();
     updateEgressPaths();
+    updateHeatmap();
   });
 });
 
@@ -119,10 +126,22 @@ state.addEventListener('change:viewAnglesVisible', () => {
   updateViewingAngles();
 });
 
+// FOV cones toggle
+state.addEventListener('change:fovVisible', () => {
+  applyFOVVisibility();
+  updateFOVCones();
+});
+
 // Egress paths toggle
 state.addEventListener('change:egressVisible', () => {
   applyEgressVisibility();
   updateEgressPaths();
+});
+
+// Heatmap toggle
+state.addEventListener('change:heatmapVisible', () => {
+  applyHeatmapVisibility();
+  updateHeatmap();
 });
 
 // Monitor price change → update cost

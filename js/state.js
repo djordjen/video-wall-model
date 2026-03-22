@@ -84,6 +84,8 @@ export const state = new AppState({
   collisionEnabled: true,
   viewAnglesVisible: false,
   egressVisible: false,
+  fovVisible: false,
+  heatmapVisible: false,
 
   // Camera
   cameraMode: 'orbit',

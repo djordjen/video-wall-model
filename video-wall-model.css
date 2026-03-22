@@ -945,6 +945,56 @@ input[type="range"]::-webkit-slider-thumb {
   text-shadow: 0 0 6px rgba(96, 160, 255, 0.5);
 }
 
+.view-angle-ppd-label {
+  color: #888;
+  font-size: 9px;
+  font-family: 'Consolas', 'Courier New', monospace;
+  pointer-events: none;
+  white-space: nowrap;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+.view-angle-legend {
+  font-size: 9px;
+  font-family: 'Consolas', 'Courier New', monospace;
+  pointer-events: none;
+  white-space: nowrap;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+/* ── FOV cone labels ───────────────────────────────────────────────────── */
+.fov-label {
+  font-size: 8px;
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-weight: bold;
+  letter-spacing: 1px;
+  pointer-events: none;
+  white-space: nowrap;
+  text-shadow: 0 0 6px rgba(0, 0, 0, 0.8);
+}
+
+/* ── Heatmap labels ────────────────────────────────────────────────────── */
+.heatmap-legend {
+  font-size: 10px;
+  font-family: 'Consolas', 'Courier New', monospace;
+  pointer-events: none;
+  white-space: nowrap;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+.heatmap-best-label {
+  background: rgba(6, 12, 20, 0.82);
+  border: 1px solid rgba(64, 192, 96, 0.55);
+  color: #40c060;
+  padding: 2px 7px;
+  font-size: 10px;
+  font-family: 'Consolas', 'Courier New', monospace;
+  border-radius: 3px;
+  pointer-events: none;
+  white-space: nowrap;
+  text-shadow: 0 0 6px rgba(64, 192, 96, 0.35);
+}
+
 /* ── Egress path labels ────────────────────────────────────────────────── */
 .egress-label {
   background: rgba(6, 12, 20, 0.82);
@@ -1047,6 +1097,32 @@ body.top-view .view-angle-label {
 
 body.top-view .view-angle-eye-label {
   color: #333;
+  text-shadow: none;
+}
+
+body.top-view .view-angle-ppd-label {
+  color: #555;
+  text-shadow: none;
+}
+
+body.top-view .view-angle-legend {
+  color: #555;
+  text-shadow: none;
+}
+
+body.top-view .fov-label {
+  color: #444 !important;
+  text-shadow: none;
+}
+
+body.top-view .heatmap-legend {
+  text-shadow: none;
+}
+
+body.top-view .heatmap-best-label {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(0, 0, 0, 0.4);
+  color: #111;
   text-shadow: none;
 }
 

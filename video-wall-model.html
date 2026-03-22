@@ -264,9 +264,23 @@
         </label>
       </div>
       <div class="opt-row">
+        <span class="opt-label">FOV Cones</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="opt-fov">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="opt-row">
         <span class="opt-label">Egress Paths</span>
         <label class="toggle-switch">
           <input type="checkbox" id="opt-egress">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="opt-row">
+        <span class="opt-label">Visibility Map</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="opt-heatmap">
           <span class="toggle-slider"></span>
         </label>
       </div>
@@ -479,7 +493,9 @@
             <div class="shortcut-row"><kbd>D</kbd> <span>Dimension lines</span></div>
             <div class="shortcut-row"><kbd>C</kbd> <span>Collision detection</span></div>
             <div class="shortcut-row"><kbd>V</kbd> <span>Viewing angles</span></div>
+            <div class="shortcut-row"><kbd>O</kbd> <span>FOV cones</span></div>
             <div class="shortcut-row"><kbd>G</kbd> <span>Egress paths</span></div>
+            <div class="shortcut-row"><kbd>M</kbd> <span>Visibility map</span></div>
             <div class="shortcut-row"><kbd>F</kbd> <span>Steel frame</span></div>
             <div class="shortcut-row"><kbd>P</kbd> <span>Side panel</span></div>
           </div>

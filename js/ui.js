@@ -170,8 +170,16 @@ export function initUI() {
     state.set('viewAnglesVisible', e.target.checked);
   });
 
+  document.getElementById('opt-fov').addEventListener('change', e => {
+    state.set('fovVisible', e.target.checked);
+  });
+
   document.getElementById('opt-egress').addEventListener('change', e => {
     state.set('egressVisible', e.target.checked);
+  });
+
+  document.getElementById('opt-heatmap').addEventListener('change', e => {
+    state.set('heatmapVisible', e.target.checked);
   });
 
   document.getElementById('opt-frame').addEventListener('change', e => {

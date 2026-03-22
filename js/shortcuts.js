@@ -112,12 +112,30 @@ function handleKey(e) {
       break;
     }
 
+    // Toggle FOV cones
+    case 'o':
+    case 'O': {
+      const cb = document.getElementById('opt-fov');
+      cb.checked = !cb.checked;
+      state.set('fovVisible', cb.checked);
+      break;
+    }
+
     // Toggle egress paths
     case 'g':
     case 'G': {
       const cb = document.getElementById('opt-egress');
       cb.checked = !cb.checked;
       state.set('egressVisible', cb.checked);
+      break;
+    }
+
+    // Toggle visibility map
+    case 'm':
+    case 'M': {
+      const cb = document.getElementById('opt-heatmap');
+      cb.checked = !cb.checked;
+      state.set('heatmapVisible', cb.checked);
       break;
     }
 
