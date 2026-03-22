@@ -2,2333 +2,444 @@
 <html lang="en">
 
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Bridge Simulator – Video Wall Layout</title>
-    <style>
-        *,
-        *::before,
-        *::after {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            background: #060c14;
-            color: #c8d8e8;
-            font-family: 'Segoe UI', system-ui, sans-serif;
-            display: flex;
-            height: 100vh;
-            overflow: hidden;
-        }
-
-        /* ── Side Panel ─────────────────────────────────────────────────────── */
-        #panel {
-            width: 290px;
-            min-width: 290px;
-            background: #0d1826;
-            border-right: 1px solid #162840;
-            padding: 18px 16px;
-            display: flex;
-            flex-direction: column;
-            gap: 18px;
-            overflow-y: auto;
-            overflow-x: hidden;
-            z-index: 10;
-            transition: width 0.25s ease, min-width 0.25s ease, padding 0.25s ease, border 0.25s ease;
-        }
-
-        #panel.hidden {
-            width: 0;
-            min-width: 0;
-            padding: 0;
-            border: none;
-            overflow: hidden;
-        }
-
-        #panel-toggle {
-            position: absolute;
-            left: 0;
-            top: 50%;
-            transform: translateY(-50%);
-            z-index: 20;
-            width: 18px;
-            height: 48px;
-            background: #0d1826;
-            border: 1px solid #162840;
-            border-left: none;
-            border-radius: 0 6px 6px 0;
-            color: #3a7aaa;
-            font-size: 16px;
-            line-height: 1;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 0;
-            transition: color 0.15s;
-        }
-
-        #panel-toggle:hover {
-            color: #6ac4f4;
-        }
-
-        .logo {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .logo-icon {
-            width: 36px;
-            height: 36px;
-            background: linear-gradient(135deg, #1a5a98, #3a8acd);
-            border-radius: 8px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 18px;
-        }
-
-        .logo-title {
-            font-size: 14px;
-            font-weight: 700;
-            color: #dff0ff;
-        }
-
-        .logo-sub {
-            font-size: 10px;
-            color: #4a6a8a;
-            margin-top: 1px;
-        }
-
-        .section-title {
-            font-size: 10px;
-            font-weight: 700;
-            color: #3a7aaa;
-            text-transform: uppercase;
-            letter-spacing: 1.2px;
-            border-bottom: 1px solid #162840;
-            padding-bottom: 7px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .section-title.collapsible {
-            cursor: pointer;
-            user-select: none;
-        }
-
-        .section-title.collapsible:hover {
-            color: #5aaad0;
-        }
-
-        .section-chevron {
-            font-style: normal;
-            font-size: 9px;
-            transition: transform 0.2s;
-            display: inline-block;
-        }
-
-        .section-title.collapsed .section-chevron {
-            transform: rotate(-90deg);
-        }
-
-        .collapsible-body {
-            display: flex;
-            flex-direction: column;
-            gap: 7px;
-        }
-
-        .collapsible-body.collapsed {
-            display: none;
-        }
-
-        .field {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .field-label {
-            font-size: 11px;
-            color: #6a90b0;
-        }
-
-        /* Radio buttons */
-        .radio-row {
-            display: flex;
-            gap: 7px;
-        }
-
-        .rb {
-            flex: 1;
-        }
-
-        .rb input[type="radio"] {
-            display: none;
-        }
-
-        .rb label {
-            display: block;
-            text-align: center;
-            padding: 9px 4px;
-            background: #111e2e;
-            border: 1px solid #1e3a5a;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 17px;
-            font-weight: 700;
-            color: #4a6a8a;
-            transition: all 0.15s;
-        }
-
-        .rb input:checked+label {
-            background: #122a48;
-            border-color: #3a8acd;
-            color: #6ac4f4;
-        }
-
-        .rb label:hover {
-            border-color: #2a5a8a;
-            color: #8ab8d8;
-        }
-
-        /* Radius */
-        .radius-row {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .radius-row input[type="number"] {
-            width: 72px;
-            padding: 7px 8px;
-            background: #111e2e;
-            border: 1px solid #1e3a5a;
-            border-radius: 6px;
-            color: #dff0ff;
-            font-size: 14px;
-            text-align: right;
-        }
-
-        .radius-row input[type="number"]:focus {
-            outline: none;
-            border-color: #3a8acd;
-        }
-
-        .unit {
-            font-size: 11px;
-            color: #4a6a8a;
-        }
-
-        input[type="range"] {
-            flex: 1;
-            -webkit-appearance: none;
-            height: 3px;
-            background: #0e1e2e;
-            border-radius: 2px;
-            outline: none;
-        }
-
-        input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            width: 15px;
-            height: 15px;
-            background: #1e5080;
-            border-radius: 50%;
-            cursor: pointer;
-        }
-
-        /* Info box */
-        .info-box {
-            background: #0a1520;
-            border: 1px solid #162840;
-            border-radius: 8px;
-            padding: 11px 12px;
-            display: flex;
-            flex-direction: column;
-            gap: 7px;
-        }
-
-        .info-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: baseline;
-        }
-
-        .il {
-            font-size: 10px;
-            color: #4a6a8a;
-        }
-
-        .iv {
-            font-size: 12px;
-            font-weight: 600;
-            color: #b8d8f0;
-        }
-
-        .iv a {
-            color: inherit;
-            text-decoration: underline;
-        }
-
-        .iv.warn {
-            color: #e08030;
-        }
-
-        .warning-box {
-            background: #1e1000;
-            border: 1px solid #7a3a00;
-            border-radius: 6px;
-            padding: 8px 10px;
-            font-size: 10px;
-            color: #d07030;
-            display: none;
-            line-height: 1.5;
-        }
-
-        .warning-box.show {
-            display: block;
-        }
-
-        /* Camera buttons */
-        .cam-row {
-            display: flex;
-            gap: 8px;
-        }
-
-        .cam-btn {
-            flex: 1;
-            padding: 8px;
-            background: #111e2e;
-            border: 1px solid #1e3a5a;
-            border-radius: 6px;
-            color: #4a6a8a;
-            font-size: 11px;
-            cursor: pointer;
-            text-align: center;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.15s;
-            user-select: none;
-        }
-
-        .cam-btn:hover {
-            border-color: #2a5a8a;
-            color: #8ab8d8;
-        }
-
-        .cam-btn.active {
-            background: #122a48;
-            border-color: #3a8acd;
-            color: #6ac4f4;
-        }
-
-        .hint {
-            font-size: 10px;
-            color: #2e4e6e;
-            line-height: 1.5;
-        }
-
-        /* Specs */
-
-        /* Monitor model select */
-        #monitor-model-select {
-            width: 100%;
-            padding: 8px 10px;
-            background: #111e2e;
-            border: 1px solid #1e3a5a;
-            border-radius: 6px;
-            color: #dff0ff;
-            font-size: 12px;
-            cursor: pointer;
-            outline: none;
-            appearance: none;
-            -webkit-appearance: none;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%233a7aaa'/%3E%3C/svg%3E");
-            background-repeat: no-repeat;
-            background-position: right 10px center;
-            padding-right: 28px;
-        }
-
-        #monitor-model-select:focus {
-            border-color: #3a8acd;
-        }
-
-        #monitor-model-select option {
-            background: #0d1826;
-            color: #dff0ff;
-        }
-
-        /* ── Canvas area ────────────────────────────────────────────────────── */
-        #viewport {
-            flex: 1;
-            position: relative;
-            overflow: hidden;
-        }
-
-        #viewport canvas {
-            display: block;
-            width: 100% !important;
-            height: 100% !important;
-        }
-
-        /* Overlay labels */
-        #overlay {
-            position: absolute;
-            top: 12px;
-            right: 14px;
-            font-size: 10px;
-            color: #8a9aaa;
-            text-align: right;
-            line-height: 1.8;
-            pointer-events: none;
-        }
-
-        #overlay-bottom {
-            position: absolute;
-            bottom: 12px;
-            right: 14px;
-            font-size: 10px;
-            color: #ffffff;
-            text-align: right;
-            line-height: 1.8;
-            pointer-events: none;
-        }
-
-        #grid-controls {
-            position: absolute;
-            bottom: 52px;
-            right: 14px;
-            display: flex;
-            flex-direction: column;
-            align-items: flex-end;
-            gap: 5px;
-        }
-
-        #grid-size-label {
-            font-size: 10px;
-            color: #2e4e6e;
-            text-align: right;
-            pointer-events: none;
-        }
-
-        .grid-ctrl-row {
-            display: flex;
-            gap: 4px;
-        }
-
-        .grid-ctrl-btn {
-            width: 22px;
-            height: 22px;
-            background: #111e2e;
-            border: 1px solid #1e3a5a;
-            border-radius: 5px;
-            color: #4a6a8a;
-            font-size: 14px;
-            line-height: 1;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.15s;
-            user-select: none;
-            padding: 0;
-        }
-
-        .grid-ctrl-btn:hover {
-            border-color: #2a5a8a;
-            color: #8ab8d8;
-        }
-
-        /* Share button (inside top-right overlay) */
-        #share-btn {
-            display: inline-block;
-            margin-top: 6px;
-            padding: 3px 9px;
-            background: #0d1826;
-            border: 1px solid #1e3a5a;
-            border-radius: 4px;
-            color: #3a7aaa;
-            font-size: 10px;
-            cursor: pointer;
-            pointer-events: auto;
-            transition: all 0.15s;
-        }
-
-        #share-btn:hover {
-            border-color: #2a5a8a;
-            color: #6ac4f4;
-        }
-
-        /* Share dialog */
-        #share-backdrop {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.6);
-            z-index: 100;
-            align-items: center;
-            justify-content: center;
-        }
-
-        #share-backdrop.open {
-            display: flex;
-        }
-
-        #share-dialog {
-            background: #0d1826;
-            border: 1px solid #1e3a5a;
-            border-radius: 10px;
-            padding: 22px 24px;
-            width: 460px;
-            max-width: 92vw;
-            color: #c8d8e8;
-        }
-
-        #share-dialog h3 {
-            font-size: 13px;
-            font-weight: 700;
-            color: #dff0ff;
-            margin-bottom: 14px;
-        }
-
-        .share-row {
-            display: flex;
-            justify-content: space-between;
-            font-size: 11px;
-            color: #4a6a8a;
-            padding: 4px 0;
-            border-bottom: 1px solid #0e1e30;
-        }
-
-        .share-row span:last-child {
-            color: #8ab8d8;
-            font-family: 'Consolas', monospace;
-        }
-
-        #share-url {
-            display: block;
-            width: 100%;
-            margin-top: 14px;
-            background: #060c14;
-            border: 1px solid #1e3a5a;
-            border-radius: 5px;
-            color: #5aaddd;
-            font-size: 10px;
-            font-family: 'Consolas', monospace;
-            padding: 8px;
-            resize: none;
-            height: 52px;
-        }
-
-        #share-url:focus {
-            outline: none;
-            border-color: #2a5a8a;
-        }
-
-        .share-btns {
-            display: flex;
-            gap: 8px;
-            margin-top: 12px;
-            justify-content: flex-end;
-        }
-
-        .share-btns button {
-            padding: 6px 16px;
-            border-radius: 5px;
-            font-size: 12px;
-            cursor: pointer;
-            transition: all 0.15s;
-        }
-
-        #share-copy-btn {
-            background: #122a48;
-            border: 1px solid #3a8acd;
-            color: #6ac4f4;
-        }
-
-        #share-copy-btn:hover {
-            background: #1a3a5a;
-        }
-
-        #share-close-btn {
-            background: #111e2e;
-            border: 1px solid #1e3a5a;
-            color: #4a6a8a;
-        }
-
-        #share-close-btn:hover {
-            color: #8ab8d8;
-        }
-
-        #overlay-cam {
-            position: absolute;
-            bottom: 12px;
-            left: 14px;
-            font-size: 10px;
-            color: #2e4e6e;
-            text-align: left;
-            line-height: 1.8;
-            pointer-events: none;
-            font-family: 'Consolas', 'Courier New', monospace;
-        }
-
-        #overlay-cam span {
-            color: #3a6a9a;
-        }
-
-        #overlay-cam br:first-of-type {
-            display: block;
-            margin-top: 4px;
-        }
-
-        #overlay-cost {
-            position: absolute;
-            top: 12px;
-            left: 14px;
-            font-size: 13px;
-            font-weight: 600;
-            color: #c8c8c8;
-            text-align: left;
-            line-height: 1.8;
-            pointer-events: none;
-            letter-spacing: 0.3px;
-        }
-
-        #cost-comment {
-            display: block;
-            font-size: 10px;
-            font-weight: 400;
-            color: #8a9aaa;
-            letter-spacing: 0.2px;
-            line-height: 1.5;
-            margin-top: 2px;
-        }
-
-        /* Dimension line labels (CSS2D) */
-        .dim-label {
-            background: rgba(6, 12, 20, 0.82);
-            border: 1px solid rgba(240, 208, 70, 0.55);
-            color: #f0d046;
-            padding: 2px 7px;
-            font-size: 10px;
-            font-family: 'Consolas', 'Courier New', monospace;
-            border-radius: 3px;
-            pointer-events: none;
-            white-space: nowrap;
-            letter-spacing: 0.3px;
-            text-shadow: 0 0 6px rgba(240, 208, 70, 0.4);
-        }
-
-        .horizon-label {
-            background: rgba(6, 12, 20, 0.80);
-            border: 1px solid rgba(100, 220, 240, 0.50);
-            color: #80e0f0;
-            padding: 2px 8px;
-            font-size: 10px;
-            font-family: 'Consolas', 'Courier New', monospace;
-            border-radius: 3px;
-            pointer-events: none;
-            white-space: nowrap;
-            letter-spacing: 0.3px;
-            text-shadow: 0 0 6px rgba(80, 220, 240, 0.35);
-        }
-
-        .angle-label {
-            color: rgba(180, 200, 220, 0.72);
-            font-size: 11px;
-            font-family: 'Consolas', 'Courier New', monospace;
-            pointer-events: none;
-            white-space: nowrap;
-            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 8px rgba(0, 0, 0, 0.8);
-            letter-spacing: 0.5px;
-        }
-
-        .dist-label {
-            background: rgba(6, 12, 20, 0.85);
-            border: 1px solid rgba(255, 136, 0, 0.6);
-            color: #ff8800;
-            padding: 2px 7px;
-            font-size: 10px;
-            font-family: 'Consolas', 'Courier New', monospace;
-            border-radius: 3px;
-            pointer-events: none;
-            white-space: nowrap;
-            letter-spacing: 0.3px;
-            text-shadow: 0 0 6px rgba(255, 136, 0, 0.4);
-        }
-
-        .depth-label {
-            background: rgba(6, 12, 20, 0.82);
-            border: 1px solid rgba(64, 192, 96, 0.55);
-            color: #40c060;
-            padding: 2px 7px;
-            font-size: 10px;
-            font-family: 'Consolas', 'Courier New', monospace;
-            border-radius: 3px;
-            pointer-events: none;
-            white-space: nowrap;
-            letter-spacing: 0.3px;
-            text-shadow: 0 0 6px rgba(64, 192, 96, 0.35);
-        }
-
-        /* ── Top-view print-ready overrides ──────────────────────────────────────── */
-        body.top-view #overlay {
-            color: #333;
-        }
-
-        body.top-view #overlay-bottom {
-            color: #555;
-        }
-
-        body.top-view #cost-lbl {
-            color: #111 !important;
-        }
-
-        body.top-view #cost-comment {
-            color: #444 !important;
-        }
-
-        body.top-view #overlay-cam {
-            display: none;
-        }
-
-        body.top-view #grid-size-label {
-            color: #333;
-        }
-
-        body.top-view .grid-ctrl-btn {
-            background: #e8e8e8;
-            border-color: #aaa;
-            color: #333;
-        }
-
-        body.top-view .grid-ctrl-btn:hover {
-            border-color: #555;
-            color: #000;
-        }
-
-        body.top-view #share-btn {
-            background: #e8e8e8;
-            border-color: #aaa;
-            color: #333;
-        }
-
-        body.top-view #share-btn:hover {
-            border-color: #555;
-            color: #000;
-        }
-
-        body.top-view .dim-label {
-            background: rgba(255, 255, 255, 0.92);
-            border-color: rgba(0, 0, 0, 0.4);
-            color: #111;
-            text-shadow: none;
-        }
-
-        body.top-view .angle-label {
-            color: #333;
-            text-shadow: none;
-        }
-
-        body.top-view .dist-label {
-            background: rgba(255, 255, 255, 0.92);
-            border-color: rgba(0, 0, 0, 0.4);
-            color: #111;
-            text-shadow: none;
-        }
-
-        body.top-view .depth-label {
-            background: rgba(255, 255, 255, 0.92);
-            border-color: rgba(0, 0, 0, 0.4);
-            color: #111;
-            text-shadow: none;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>Bridge Simulator – Video Wall Layout</title>
+  <link id="app-css" rel="stylesheet" href="video-wall-model.css" />
+  <script>document.getElementById('app-css').href='video-wall-model.css?v='+Date.now();</script>
 </head>
 
 <body>
 
-    <!-- ── Side Panel ─────────────────────────────────────────────────────────── -->
-    <div id="panel">
+  <!-- ── Side Panel ─────────────────────────────────────────────────────────── -->
+  <div id="panel">
 
-        <div class="logo">
-            <div class="logo-icon">⚓</div>
-            <div>
-                <div class="logo-title">Bridge Simulator</div>
-                <div class="logo-sub">Video Wall Layout · 3D Preview</div>
-            </div>
+    <div class="logo">
+      <div class="logo-icon">⚓</div>
+      <div>
+        <div class="logo-title">Bridge Simulator</div>
+        <div class="logo-sub">Video Wall Layout · 3D Preview</div>
+      </div>
+    </div>
+
+    <div class="section-title">Layout Presets</div>
+
+    <div class="field">
+      <div class="field-label">Preset</div>
+      <select id="preset-select">
+        <option value="">Loading…</option>
+      </select>
+    </div>
+
+    <div class="section-title">Monitor Specifications</div>
+
+    <div class="field">
+      <div class="field-label">Monitor Model</div>
+      <select id="monitor-model-select">
+        <option value="">Loading…</option>
+      </select>
+    </div>
+
+    <div class="info-box">
+      <div class="info-row">
+        <span class="il">Size</span>
+        <span class="iv" id="spec-size">—</span>
+      </div>
+      <div class="info-row">
+        <span class="il">Orientation</span>
+        <span class="iv" id="spec-orient">Portrait</span>
+      </div>
+      <div class="info-row">
+        <span class="il">Width</span>
+        <span class="iv" id="spec-width">—</span>
+      </div>
+      <div class="info-row">
+        <span class="il">Height</span>
+        <span class="iv" id="spec-height">—</span>
+      </div>
+      <div class="info-row">
+        <span class="il">Depth</span>
+        <span class="iv" id="spec-depth">—</span>
+      </div>
+      <div class="info-row">
+        <span class="il">Bezel</span>
+        <span class="iv" id="spec-bezel">—</span>
+      </div>
+      <div class="info-row">
+        <span class="il">Link</span>
+        <span class="iv" id="spec-link">—</span>
+      </div>
+    </div>
+
+    <div class="section-title">Display Configuration</div>
+
+    <div class="field">
+      <div class="field-label">Number of Monitors</div>
+      <div class="radio-row" id="display-count">
+        <div class="rb"><input type="radio" name="cnt" id="c3" value="3"><label for="c3">3</label></div>
+        <div class="rb"><input type="radio" name="cnt" id="c5" value="5"><label for="c5">5</label></div>
+        <div class="rb"><input type="radio" name="cnt" id="c7" value="7" checked><label for="c7">7</label></div>
+        <div class="rb"><input type="radio" name="cnt" id="c9" value="9"><label for="c9">9</label></div>
+        <div class="rb"><input type="radio" name="cnt" id="c11" value="11"><label for="c11">11</label></div>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Monitor Orientation</div>
+      <div class="radio-row">
+        <div class="rb rb-sm"><input type="radio" name="orient" id="o-portrait" value="portrait" checked><label
+            for="o-portrait">↕ Portrait</label></div>
+        <div class="rb rb-sm"><input type="radio" name="orient" id="o-landscape" value="landscape"><label
+            for="o-landscape">↔ Landscape</label></div>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Radius to Front of Monitors</div>
+      <div class="radius-row">
+        <input type="number" id="r-num" value="205" min="80" max="800" step="1" />
+        <span class="unit">cm</span>
+        <input type="range" id="r-rng" value="205" min="80" max="800" step="1" />
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Elevation (floor → monitor bottom)</div>
+      <div class="radius-row">
+        <input type="number" id="elev-num" value="110" min="0" max="200" step="1" />
+        <span class="unit">cm</span>
+        <input type="range" id="elev-rng" value="110" min="0" max="200" step="1" />
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Distance to Central Monitor</div>
+      <div class="radius-row">
+        <input type="number" id="cdist-num" value="80" min="0" max="300" step="1" />
+        <span class="unit">cm</span>
+        <input type="range" id="cdist-rng" value="80" min="0" max="300" step="1" />
+      </div>
+    </div>
+
+    <div class="section-title">Layout Position</div>
+
+    <div class="field">
+      <div class="field-label">Shift Left / Right (X)</div>
+      <div class="radius-row">
+        <input type="number" id="lx-num" value="0" min="-300" max="300" step="1" />
+        <span class="unit">cm</span>
+        <input type="range" id="lx-rng" value="0" min="-300" max="300" step="1" />
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Shift Forward / Back (Z)</div>
+      <div class="radius-row">
+        <input type="number" id="lz-num" value="0" min="-300" max="300" step="1" />
+        <span class="unit">cm</span>
+        <input type="range" id="lz-rng" value="0" min="-300" max="300" step="1" />
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Rotation</div>
+      <div class="radius-row">
+        <input type="number" id="lr-num" value="0" min="-90" max="90" step="0.5" />
+        <span class="unit">°</span>
+        <input type="range" id="lr-rng" value="0" min="-90" max="90" step="0.5" />
+      </div>
+    </div>
+
+    <button id="layout-reset-btn" class="layout-reset-btn" onclick="resetLayoutPosition()">Reset Position</button>
+
+    <div class="warning-box" id="collision-warn">
+      ⚠ Collision detected
+    </div>
+
+    <div class="section-title collapsible" onclick="toggleSection(this)">Arc Information <span
+        class="section-chevron">▾</span></div>
+
+    <div class="collapsible-body">
+      <div class="info-box">
+        <div class="info-row">
+          <span class="il">Total Arc Span</span>
+          <span class="iv" id="i-arc">—</span>
         </div>
-
-        <div class="section-title">Display Configuration</div>
-
-        <div class="field">
-            <div class="field-label">Number of Monitors</div>
-            <div class="radio-row" id="display-count">
-                <div class="rb"><input type="radio" name="cnt" id="c3" value="3"><label for="c3">3</label></div>
-                <div class="rb"><input type="radio" name="cnt" id="c5" value="5"><label for="c5">5</label></div>
-                <div class="rb"><input type="radio" name="cnt" id="c7" value="7" checked><label for="c7">7</label></div>
-                <div class="rb"><input type="radio" name="cnt" id="c9" value="9"><label for="c9">9</label></div>
-            </div>
+        <div class="info-row">
+          <span class="il">Angle per Monitor</span>
+          <span class="iv" id="i-per">—</span>
         </div>
-
-        <div class="field">
-            <div class="field-label">Monitor Orientation</div>
-            <div class="radio-row">
-                <div class="rb"><input type="radio" name="orient" id="o-portrait" value="portrait" checked><label
-                        for="o-portrait">↕ Portrait</label></div>
-                <div class="rb"><input type="radio" name="orient" id="o-landscape" value="landscape"><label
-                        for="o-landscape">↔
-                        Landscape</label></div>
-            </div>
+        <div class="info-row">
+          <span class="il">Viewing Dist. (front face)</span>
+          <span class="iv" id="i-vd">—</span>
         </div>
-
-        <div class="field">
-            <div class="field-label">Radius to Back of Monitors</div>
-            <div class="radius-row">
-                <input type="number" id="r-num" value="215" min="80" max="800" step="1" />
-                <span class="unit">cm</span>
-                <input type="range" id="r-rng" value="215" min="80" max="800" step="1" />
-            </div>
+        <div class="info-row">
+          <span class="il">Arc Length (front face)</span>
+          <span class="iv" id="i-al">—</span>
         </div>
-
-        <div class="field">
-            <div class="field-label">Elevation (floor → monitor bottom)</div>
-            <div class="radius-row">
-                <input type="number" id="elev-num" value="110" min="0" max="200" step="1" />
-                <span class="unit">cm</span>
-                <input type="range" id="elev-rng" value="110" min="0" max="200" step="1" />
-            </div>
+        <div class="info-row">
+          <span class="il">Min. Radius for 180°</span>
+          <span class="iv" id="i-mr">—</span>
         </div>
-
-        <div class="field">
-            <div class="field-label">Distance to Central Monitor</div>
-            <div class="radius-row">
-                <input type="number" id="cdist-num" value="80" min="0" max="300" step="1" />
-                <span class="unit">cm</span>
-                <input type="range" id="cdist-rng" value="80" min="0" max="300" step="1" />
-            </div>
-        </div>
-
-        <div class="warning-box" id="collision-warn">
-            ⚠ Consoles intersect with monitors!
-        </div>
-
-        <div class="section-title collapsible" onclick="toggleSection(this)">Arc Information <span
-                class="section-chevron">▾</span></div>
-
-        <div class="collapsible-body">
-            <div class="info-box">
-                <div class="info-row">
-                    <span class="il">Total Arc Span</span>
-                    <span class="iv" id="i-arc">—</span>
-                </div>
-                <div class="info-row">
-                    <span class="il">Angle per Monitor</span>
-                    <span class="iv" id="i-per">—</span>
-                </div>
-                <div class="info-row">
-                    <span class="il">Viewing Dist. (front face)</span>
-                    <span class="iv" id="i-vd">—</span>
-                </div>
-                <div class="info-row">
-                    <span class="il">Arc Length (front face)</span>
-                    <span class="iv" id="i-al">—</span>
-                </div>
-                <div class="info-row">
-                    <span class="il">Min. Radius for 180°</span>
-                    <span class="iv" id="i-mr">—</span>
-                </div>
-            </div>
-
-            <div class="warning-box" id="warn-box" style="display:none !important">
-                ⚠ Arc exceeds 180°. Increase radius or reduce monitor count.
-                Minimum radius for current count is shown above.
-            </div>
-        </div>
-
-        <div class="section-title collapsible" onclick="toggleSection(this)">Dimensions <span
-                class="section-chevron">▾</span></div>
-
-        <div class="collapsible-body">
-            <div class="info-box">
-                <div class="info-row">
-                    <span class="il">Chord Width (W)</span>
-                    <span class="iv" id="i-tw">—</span>
-                </div>
-                <div class="info-row">
-                    <span class="il">Arc Depth / Sagitta (D)</span>
-                    <span class="iv" id="i-sag">—</span>
-                </div>
-                <div class="info-row">
-                    <span class="il">Monitor Height (H)</span>
-                    <span class="iv" id="i-mh">—</span>
-                </div>
-                <div class="info-row">
-                    <span class="il">Total Height (elev + H)</span>
-                    <span class="iv" id="i-th">—</span>
-                </div>
-                <div class="info-row">
-                    <span class="il">Layout Depth (console → monitor)</span>
-                    <span class="iv" id="i-layout-depth">—</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="section-title">Camera</div>
-
-        <div class="cam-row">
-            <div class="cam-btn active" id="btn-orb" onclick="setCam('orbit')">Orbit</div>
-            <div class="cam-btn" id="btn-fp" onclick="setCam('fp')">First Person</div>
-            <div class="cam-btn" id="btn-walk" onclick="setCam('walk')">Walk</div>
-            <div class="cam-btn" id="btn-top" onclick="setCam('top')">Top View</div>
-        </div>
-        <div class="hint" id="cam-hint">Left-drag to orbit &nbsp;·&nbsp; Scroll to zoom &nbsp;·&nbsp; Right-drag to pan
-        </div>
-
-        <div class="section-title">Monitor Specifications</div>
-
-        <div class="field">
-            <div class="field-label">Monitor Model</div>
-            <select id="monitor-model-select">
-                <option value="">Loading…</option>
-            </select>
-        </div>
-
-        <div class="info-box">
-            <div class="info-row">
-                <span class="il">Size</span>
-                <span class="iv" id="spec-size">—</span>
-            </div>
-            <div class="info-row">
-                <span class="il">Orientation</span>
-                <span class="iv" id="spec-orient">Portrait</span>
-            </div>
-            <div class="info-row">
-                <span class="il">Width</span>
-                <span class="iv" id="spec-width">—</span>
-            </div>
-            <div class="info-row">
-                <span class="il">Height</span>
-                <span class="iv" id="spec-height">—</span>
-            </div>
-            <div class="info-row">
-                <span class="il">Depth</span>
-                <span class="iv" id="spec-depth">—</span>
-            </div>
-            <div class="info-row">
-                <span class="il">Bezel</span>
-                <span class="iv" id="spec-bezel">—</span>
-            </div>
-            <div class="info-row">
-                <span class="il">Link</span>
-                <span class="iv" id="spec-link">—</span>
-            </div>
-        </div>
+      </div>
 
     </div>
 
-    <!-- ── 3D Viewport ─────────────────────────────────────────────────────────── -->
-    <div id="viewport">
-        <button id="panel-toggle" onclick="togglePanel()" title="Toggle panel">‹</button>
-        <canvas id="c"></canvas>
-        <div id="overlay">
-            <span id="overlay-model">Sharp PN-UN553S · 55″</span> <span id="overlay-orient">Portrait</span><br>
-            Monitors face inward · Radius to back face<br>
-            <button id="share-btn" onclick="openShareDialog()" title="Share this configuration">⬡ Share</button>
-        </div>
-        <div id="grid-controls">
-            <div id="grid-size-label">Grid: 10 cm</div>
-            <div class="grid-ctrl-row">
-                <button class="grid-ctrl-btn" onclick="changeGridSize(-0.1)"
-                    title="Decrease grid cell size by 10 cm">−</button>
-                <button class="grid-ctrl-btn" onclick="changeGridSize(+0.1)"
-                    title="Increase grid cell size by 10 cm">+</button>
-            </div>
-        </div>
-        <div id="overlay-bottom">
-            MOL Training Center (Europe) LLC
-        </div>
+    <div class="section-title collapsible" onclick="toggleSection(this)">Dimensions <span
+        class="section-chevron">▾</span></div>
 
-        <!-- Share dialog (outside viewport so backdrop covers everything) -->
-        <div id="share-backdrop" onclick="closeShareBackdrop(event)">
-            <div id="share-dialog">
-                <h3>🔗 Share Configuration</h3>
-                <div id="share-params"></div>
-                <textarea id="share-url" readonly></textarea>
-                <div class="share-btns">
-                    <button id="share-close-btn" onclick="closeShareDialog()">Close</button>
-                    <button id="share-copy-btn" onclick="copyShareLink()">Copy Link</button>
-                </div>
-            </div>
+    <div class="collapsible-body">
+      <div class="info-box">
+        <div class="info-row">
+          <span class="il">Chord Width (W)</span>
+          <span class="iv" id="i-tw">—</span>
         </div>
-        <div id="overlay-cost">
-            <span id="cost-lbl">TOTAL Cost: —</span>
-            <span id="cost-comment"></span>
+        <div class="info-row">
+          <span class="il">Arc Depth / Sagitta (D)</span>
+          <span class="iv" id="i-sag">—</span>
         </div>
-        <div id="overlay-cam">
-            CAMERA<br>
-            <span id="cam-mode-lbl"></span><br>
-            <span id="cam-pos-lbl"></span><br>
-            <span id="cam-look-lbl"></span><br>
-            <span id="cam-fov-lbl"></span>
+        <div class="info-row">
+          <span class="il">Monitor Height (H)</span>
+          <span class="iv" id="i-mh">—</span>
         </div>
+        <div class="info-row">
+          <span class="il">Total Height (elev + H)</span>
+          <span class="iv" id="i-th">—</span>
+        </div>
+        <div class="info-row">
+          <span class="il">Layout Depth (console → monitor)</span>
+          <span class="iv" id="i-layout-depth">—</span>
+        </div>
+        <div class="info-row" id="frame-weight-row" style="display:none">
+          <span class="il">Steel Frame Weight (est.)</span>
+          <span class="iv" id="i-frame-weight">—</span>
+        </div>
+      </div>
     </div>
 
-    <!-- ── Three.js ───────────────────────────────────────────────────────────── -->
-    <script type="importmap">
+    <div class="section-title">Camera</div>
+
+    <div class="cam-row">
+      <div class="cam-btn active" id="btn-orb" onclick="setCam('orbit')">Orbit</div>
+      <div class="cam-btn" id="btn-fp" onclick="setCam('fp')">First Person</div>
+      <div class="cam-btn" id="btn-walk" onclick="setCam('walk')">Walk</div>
+      <div class="cam-btn" id="btn-top" onclick="setCam('top')">Top View</div>
+    </div>
+    <div class="hint" id="cam-hint">Left-drag to orbit &nbsp;·&nbsp; Scroll to zoom &nbsp;·&nbsp; Right-drag to pan
+    </div>
+
+    <div class="section-title collapsible" onclick="toggleSection(this)">Options <span
+        class="section-chevron">▾</span></div>
+
+    <div class="collapsible-body">
+      <div class="opt-row">
+        <span class="opt-label">Console Transparency</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="opt-cons-transp" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="opt-row">
+        <span class="opt-label">Dimension Lines</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="opt-dim-lines" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="opt-row">
+        <span class="opt-label">Collision Detection</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="opt-collision" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="opt-row">
+        <span class="opt-label">Steel Frame</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="opt-frame" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="field">
+        <div class="field-label">Stand Type</div>
+        <select id="opt-frame-type">
+          <option value="custom">Custom Steel Frame (4 feet)</option>
+          <option value="sr560m">Cart — 4 curved legs, wheels</option>
+          <option value="cart3leg">Cart — 3 straight legs, wheels</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="section-title collapsible" onclick="toggleSection(this)">Environment <span
+        class="section-chevron">▾</span></div>
+
+    <div class="collapsible-body">
+
+      <div class="section-title"
+        style="font-size:9px;border:none;padding-bottom:2px;margin-bottom:1px;letter-spacing:0.8px;">Sky</div>
+      <div class="field">
+        <div class="field-label">Sun Elevation</div>
+        <div class="radius-row">
+          <input type="number" id="env-elevation" value="21.5" min="0" max="90" step="0.5" style="width:62px" />
+          <span class="unit">°</span>
+          <input type="range" id="env-elevation-rng" value="21.5" min="0" max="90" step="0.5" />
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label">Sun Azimuth</div>
+        <div class="radius-row">
+          <input type="number" id="env-azimuth" value="180" min="-180" max="180" step="1" style="width:62px" />
+          <span class="unit">°</span>
+          <input type="range" id="env-azimuth-rng" value="180" min="-180" max="180" step="1" />
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label">Exposure</div>
+        <div class="radius-row">
+          <input type="number" id="env-exposure" value="0.08" min="0" max="1" step="0.01" style="width:62px" />
+          <input type="range" id="env-exposure-rng" value="0.08" min="0" max="1" step="0.01" />
+        </div>
+      </div>
+
+      <div class="section-title"
+        style="font-size:9px;border:none;padding-bottom:2px;margin-top:8px;margin-bottom:1px;letter-spacing:0.8px;">
+        Water</div>
+      <div class="field">
+        <div class="field-label">Distortion Scale</div>
+        <div class="radius-row">
+          <input type="number" id="env-distortion" value="3.7" min="0" max="8" step="0.1" style="width:62px" />
+          <input type="range" id="env-distortion-rng" value="3.7" min="0" max="8" step="0.1" />
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label">Wave Size</div>
+        <div class="radius-row">
+          <input type="number" id="env-wavesize" value="1.0" min="0.1" max="10" step="0.1" style="width:62px" />
+          <input type="range" id="env-wavesize-rng" value="1.0" min="0.1" max="10" step="0.1" />
+        </div>
+      </div>
+
+      <div class="section-title"
+        style="font-size:9px;border:none;padding-bottom:2px;margin-top:8px;margin-bottom:1px;letter-spacing:0.8px;">
+        Bloom</div>
+      <div class="field">
+        <div class="field-label">Strength</div>
+        <div class="radius-row">
+          <input type="number" id="env-bloom-strength" value="0.00" min="0" max="1" step="0.01" style="width:62px" />
+          <input type="range" id="env-bloom-strength-rng" value="0.00" min="0" max="1" step="0.01" />
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label">Radius</div>
+        <div class="radius-row">
+          <input type="number" id="env-bloom-radius" value="0.00" min="0" max="1" step="0.01" style="width:62px" />
+          <input type="range" id="env-bloom-radius-rng" value="0.00" min="0" max="1" step="0.01" />
+        </div>
+      </div>
+
+      <div class="section-title"
+        style="font-size:9px;border:none;padding-bottom:2px;margin-top:8px;margin-bottom:1px;letter-spacing:0.8px;">
+        Clouds</div>
+      <div class="field">
+        <div class="field-label">Coverage</div>
+        <div class="radius-row">
+          <input type="number" id="env-cloud-coverage" value="0.40" min="0" max="1" step="0.01" style="width:62px" />
+          <input type="range" id="env-cloud-coverage-rng" value="0.40" min="0" max="1" step="0.01" />
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label">Density</div>
+        <div class="radius-row">
+          <input type="number" id="env-cloud-density" value="0.90" min="0" max="1" step="0.01" style="width:62px" />
+          <input type="range" id="env-cloud-density-rng" value="0.90" min="0" max="1" step="0.01" />
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label">Elevation</div>
+        <div class="radius-row">
+          <input type="number" id="env-cloud-elevation" value="0.70" min="0" max="1" step="0.01" style="width:62px" />
+          <input type="range" id="env-cloud-elevation-rng" value="0.70" min="0" max="1" step="0.01" />
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- ── 3D Viewport ─────────────────────────────────────────────────────────── -->
+  <div id="viewport">
+    <button id="panel-toggle" onclick="togglePanel()" title="Toggle panel">‹</button>
+    <canvas id="c"></canvas>
+    <div id="overlay">
+      <span id="overlay-model">Sharp PN-UN553S · 55″</span> <span id="overlay-orient">Portrait</span><br>
+      Monitors face inward · Radius to front face<br>
+      <button id="share-btn" onclick="openShareDialog()" title="Share this configuration">⬡ Share</button>
+      <button id="analyze-btn" onclick="openAnalysisDialog()" title="Analyze layout ergonomics">☲ Analyze</button>
+    </div>
+    <div id="grid-controls">
+      <div id="grid-size-label">Grid: 10 cm</div>
+      <div class="grid-ctrl-row">
+        <button class="grid-ctrl-btn" onclick="changeGridSize(-0.1)" title="Decrease grid cell size by 10 cm">−</button>
+        <button class="grid-ctrl-btn" onclick="changeGridSize(+0.1)" title="Increase grid cell size by 10 cm">+</button>
+      </div>
+    </div>
+    <div id="overlay-bottom">
+      <img id="mol-logo" src="https://moltce.com/logo.png" alt="MOL Logo"><br>
+      MOL Training Center (Europe) LLC
+    </div>
+
+    <!-- Share dialog (outside viewport so backdrop covers everything) -->
+    <div id="share-backdrop" onclick="closeShareBackdrop(event)">
+      <div id="share-dialog">
+        <h3>🔗 Share Configuration</h3>
+        <div id="share-params"></div>
+        <textarea id="share-url" readonly></textarea>
+        <div class="share-btns">
+          <button id="share-close-btn" onclick="closeShareDialog()">Close</button>
+          <button id="share-copy-btn" onclick="copyShareLink()">Copy Link</button>
+        </div>
+      </div>
+    </div>
+    <!-- Analysis dialog -->
+    <div id="analysis-backdrop" onclick="closeAnalysisBackdrop(event)">
+      <div id="analysis-dialog">
+        <h3>☲ Layout Ergonomic Analysis</h3>
+        <div id="analysis-summary"></div>
+        <div id="analysis-body"></div>
+        <div class="share-btns">
+          <button id="analysis-close-btn" onclick="closeAnalysisDialog()">Close</button>
+        </div>
+      </div>
+    </div>
+    <div id="overlay-cost">
+      <span id="cost-lbl">TOTAL Cost: —</span>
+      <span id="cost-comment"></span>
+    </div>
+    <div id="overlay-cam">
+      CAMERA<br>
+      <span id="cam-mode-lbl"></span><br>
+      <span id="cam-pos-lbl"></span><br>
+      <span id="cam-look-lbl"></span><br>
+      <span id="cam-fov-lbl"></span>
+    </div>
+  </div>
+
+  <!-- ── Three.js ───────────────────────────────────────────────────────────── -->
+  <script type="importmap">
 {
   "imports": {
-    "three":          "https://unpkg.com/three@0.160.0/build/three.module.js",
-    "three/addons/":  "https://unpkg.com/three@0.160.0/examples/jsm/"
+    "three":            "./three.module.js",
+    "three/addons/":    "./jsm/",
+    "three/addons/objects/Water.js": "./jsm/objects/Water.js?v=3",
+    "three/addons/objects/Sky.js":   "./jsm/objects/Sky.js?v=3"
   }
 }
 </script>
 
-    <script type="module">
-        import * as THREE from 'three';
-        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-        import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-        import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
-        import { OBB } from 'three/addons/math/OBB.js';
-
-        /* ─────────────────────────────────────────────────────────────────────────────
-           MONITOR CONSTANTS  (all in metres)
-        ───────────────────────────────────────────────────────────────────────────── */
-        let W = 0.6813;   // portrait width  (m, updated when monitor model changes)
-        let H = 1.2105;   // portrait height (m, updated when monitor model changes)
-        let D = 0.103;    // depth           (m, updated when monitor model changes)
-        let BZ = 0.001;   // bezel inset     (m, updated when monitor model changes)
-        const DEFAULT_CENTER_Y = 1.10; // used only for initial camera / orbit target
-        const EYE_Y = 1.65; // operator eye height
-
-        /* Orientation-dependent effective dimensions (swapped for landscape) */
-        let mW = W;   // effective monitor width
-        let mH = H;   // effective monitor height
-
-        /* ─────────────────────────────────────────────────────────────────────────────
-           SCENE / RENDERER / CAMERA
-        ───────────────────────────────────────────────────────────────────────────── */
-        const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x060c14);
-        scene.fog = new THREE.FogExp2(0x060c14, 0.018);
-
-        const vp = document.getElementById('viewport');
-        const canvas = document.getElementById('c');
-        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-        renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-        renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
-        /* CSS2D label renderer (for dimension line annotations) */
-        const labelRenderer = new CSS2DRenderer();
-        labelRenderer.domElement.style.position = 'absolute';
-        labelRenderer.domElement.style.top = '0';
-        labelRenderer.domElement.style.left = '0';
-        labelRenderer.domElement.style.pointerEvents = 'none';
-        vp.appendChild(labelRenderer.domElement);
-
-        const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 150);
-        camera.position.set(-1.567, 2.643, 1.699);
-        camera.lookAt(-1.187, 2.164, 0.907);
-
-        /* ─────────────────────────────────────────────────────────────────────────────
-           LIGHTING
-        ───────────────────────────────────────────────────────────────────────────── */
-        const ambientLight = new THREE.AmbientLight(0x1a2a3a, 1.2);
-        scene.add(ambientLight);
-        const hemiLight = new THREE.HemisphereLight(0x1a304a, 0x080c10, 1.0);
-        scene.add(hemiLight);
-
-        const sun = new THREE.DirectionalLight(0x7aaacf, 1.8);
-        sun.position.set(4, 10, 5);
-        sun.castShadow = true;
-        Object.assign(sun.shadow.camera, { near: 0.1, far: 50, left: -15, right: 15, top: 15, bottom: -5 });
-        sun.shadow.mapSize.set(2048, 2048);
-        scene.add(sun);
-
-        /* ─────────────────────────────────────────────────────────────────────────────
-           FLOOR
-        ───────────────────────────────────────────────────────────────────────────── */
-        const floor = new THREE.Mesh(
-            new THREE.PlaneGeometry(50, 50),
-            new THREE.MeshStandardMaterial({ color: 0x080f1a, roughness: 0.9, metalness: 0.1 })
-        );
-        floor.rotation.x = -Math.PI / 2;
-        floor.receiveShadow = true;
-        scene.add(floor);
-
-        let gridCellSize = 0.1; // metres; default 10 cm
-        let grid = new THREE.GridHelper(50, 500, 0x0d2035, 0x0d2035);
-        grid.position.y = 0.001;
-        scene.add(grid);
-
-        /* Operator position marker */
-        const opRing = new THREE.Mesh(
-            new THREE.RingGeometry(0.12, 0.18, 64),
-            new THREE.MeshBasicMaterial({ color: 0x3a8acd, side: THREE.DoubleSide, transparent: true, opacity: 0.5 })
-        );
-        opRing.rotation.x = -Math.PI / 2;
-        opRing.position.y = 0.003;
-        scene.add(opRing);
-
-        // Group that holds all 5 consoles so they can be moved together
-        const consoleGroup = new THREE.Group();
-        scene.add(consoleGroup);
-        let consoleBackZLocal = 0; // back Z of central console in group-local space
-        let consoleFrontZLocal = 0; // front Z of central console in group-local space
-
-        // Orange line: console back → monitor front face
-        const distLineGeo = new THREE.BufferGeometry();
-        distLineGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, -1], 3));
-        const distLine = new THREE.Line(
-            distLineGeo,
-            new THREE.LineBasicMaterial({ color: 0xff8800, depthTest: false, transparent: true, opacity: 0.95 })
-        );
-        scene.add(distLine);
-
-        // CSS2D label on the distance line
-        const distLabelDiv = document.createElement('div');
-        distLabelDiv.className = 'dist-label';
-        distLabelDiv.textContent = 'dist —';
-        const distLabelObj = new CSS2DObject(distLabelDiv);
-        distLabelObj.position.set(0, 1.0, -0.5);
-        scene.add(distLabelObj);
-
-        let collisionHelpers = [];
-
-        // Green layout-depth line: console front → monitor back (on floor, left of layout)
-        const depthSegsGeo = new THREE.BufferGeometry();
-        depthSegsGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(18), 3)); // 6 pts: main + 2 ticks
-        const depthSegs = new THREE.LineSegments(
-            depthSegsGeo,
-            new THREE.LineBasicMaterial({ color: 0x40c060, depthTest: false, transparent: true, opacity: 0.9 })
-        );
-        depthSegs.renderOrder = 100;
-        scene.add(depthSegs);
-        const depthLabelDiv = document.createElement('div');
-        depthLabelDiv.className = 'depth-label';
-        depthLabelDiv.textContent = 'Layout Depth —';
-        const depthLabelObj = new CSS2DObject(depthLabelDiv);
-        scene.add(depthLabelObj);
-
-        /* ─────────────────────────────────────────────────────────────────────────────
-           CONSOLE ROW  (1× central + 2× side-left + 2× side-right, backs aligned)
-        ───────────────────────────────────────────────────────────────────────────── */
-        function loadFBX(path) {
-            return new Promise((resolve, reject) =>
-                new FBXLoader().load(path, resolve, undefined, reject)
-            );
-        }
-
-        function prepConsole(fbx, widthM) {
-            fbx.rotation.x = - Math.PI / 2;                        // stand upright
-            const box = new THREE.Box3().setFromObject(fbx);
-            const size = new THREE.Vector3(); box.getSize(size);
-            fbx.scale.setScalar(widthM / size.x);                // set target width
-            fbx.traverse(child => {
-                if (child.isMesh) {
-                    child.castShadow = true;
-                    child.receiveShadow = true;
-                    child.material = child.material.clone();
-                    child.material.transparent = true;
-                    child.material.opacity = 0.45;
-                }
-            });
-        }
-
-        // Place object so its bbox is centred at (tx, *, tz) and sits on y=0
-        function placeOnFloor(fbx, tx, tz) {
-            const box = new THREE.Box3().setFromObject(fbx);
-            const center = new THREE.Vector3(); box.getCenter(center);
-            fbx.position.set(tx - center.x, -box.min.y, tz - center.z);
-        }
-
-        Promise.all([
-            loadFBX('NavSimCentralConsole.fbx'),
-            loadFBX('NavSimConsole.fbx'),
-        ]).then(([central, sideTemplate]) => {
-            prepConsole(central, 0.8);
-            prepConsole(sideTemplate, 0.6);
-
-            // Measure bounding boxes after rotation + scale (position still at origin)
-            const boxC = new THREE.Box3().setFromObject(central);
-            const sizeC = new THREE.Vector3(); boxC.getSize(sizeC);
-            const boxS = new THREE.Box3().setFromObject(sideTemplate);
-            const sizeS = new THREE.Vector3(); boxS.getSize(sizeS);
-
-            // Place central centred at X=0, Z=0, on the floor (within group)
-            placeOnFloor(central, 0, 0);
-            consoleGroup.add(central);
-
-            // Save back and front Z of central in group-local space
-            consoleBackZLocal = central.position.z + boxC.min.z;
-            consoleFrontZLocal = central.position.z + boxC.max.z;
-
-            // Target centre-Z for side consoles so their back (min.z) aligns with central's back
-            const sideTZ = consoleBackZLocal + sizeS.z / 2;
-
-            // X centres: butt side consoles against the central, no gaps
-            const cx = sizeC.x / 2 + sizeS.x / 2;  // central↔side centre-to-centre
-            const sideXCenters = [
-                -(cx + sizeS.x),   // left-2  (outermost)
-                -cx,                // left-1
-                +cx,                // right-1
-                +(cx + sizeS.x),   // right-2 (outermost)
-            ];
-
-            // Build 4 side console instances from the template
-            const sides = [sideTemplate, ...Array.from({ length: 3 }, () => {
-                const clone = sideTemplate.clone();
-                clone.traverse(child => {
-                    if (child.isMesh) {
-                        child.material = child.material.clone();
-                        child.material.transparent = true;
-                        child.material.opacity = 0.45;
-                    }
-                });
-                return clone;
-            })];
-
-            sides.forEach((s, i) => {
-                placeOnFloor(s, sideXCenters[i], sideTZ);
-                consoleGroup.add(s);
-            });
-
-            updateConsoleGroupZ();
-
-            console.log(
-                'Console row — central size (m):', sizeC.x.toFixed(3), sizeC.y.toFixed(3), sizeC.z.toFixed(3),
-                '| side size:', sizeS.x.toFixed(3), sizeS.y.toFixed(3), sizeS.z.toFixed(3)
-            );
-        }).catch(err => console.error('Console load error:', err));
-
-        /* ─────────────────────────────────────────────────────────────────────────────
-           MATERIALS
-        ───────────────────────────────────────────────────────────────────────────── */
-        const matBezel = new THREE.MeshStandardMaterial({
-            color: 0x1a1a20, roughness: 0.45, metalness: 0.65
-        });
-
-        /* ─────────────────────────────────────────────────────────────────────────────
-           ANIMATED SCREEN SCENE  (daytime sea — redrawn every frame)
-        ───────────────────────────────────────────────────────────────────────────── */
-        let SCR_CW = 512;
-        let SCR_CH = 1024;
-        const SUN_AZ = Math.PI / 8;                      // ≈ 22.5° to starboard
-        let HORIZ_Y = Math.round(SCR_CH * 0.50);        // horizon exactly at screen centre
-
-        let monitorCanvases = [];
-        let monitorTextures = [];
-
-        /* Seed-based pseudo-random for stable cloud positions */
-        function rng(seed) { let x = Math.sin(seed + 1) * 43758.5453; return x - Math.floor(x); }
-
-        /* World-space cloud definitions — shared across all monitors.
-           Positions are in radians (panorama spans -π/2 … +π/2 = full 180°). */
-        const N_CLOUDS = 14;
-        const cloudDefs = Array.from({ length: N_CLOUDS }, (_, i) => ({
-            baseAngle: (rng(i * 5 + 0) - 0.5) * Math.PI,       // −π/2 … +π/2
-            yFrac: rng(i * 5 + 1) * 0.52 + 0.04,            // 0=top of sky, 1=horizon
-            rxRad: 0.055 + rng(i * 5 + 2) * 0.13,           // angular half-width (radians)
-            ry: 18 + rng(i * 5 + 3) * 40,              // vertical radius px
-            speed: 0.0018 + rng(i * 5 + 4) * 0.005,         // rad/s leftward drift
-            alpha: 0.28 + rng(i * 5 + 0) * 0.38,
-        }));
-
-        /* Draw one monitor's animated scene (daytime sea + sky + waves) */
-        function drawMonitorScene(ctx, angleRad, thetaStepRad, time) {
-            const CW = SCR_CW, CH = SCR_CH, HY = HORIZ_Y;
-
-            /* Sun position: high in sky, slightly to starboard */
-            const sx = Math.round(CW * 0.5 + (SUN_AZ - angleRad) / thetaStepRad * CW);
-            const sy = Math.round(HY * 0.28);   // ~14 % down from top
-
-            /* ── SKY ─────────────────────────────────────────────────────────── */
-            const skyG = ctx.createLinearGradient(0, 0, 0, HY);
-            skyG.addColorStop(0.00, '#0b1e38');
-            skyG.addColorStop(0.38, '#1a4a70');
-            skyG.addColorStop(0.72, '#3a7898');
-            skyG.addColorStop(1.00, '#68aac8');
-            ctx.fillStyle = skyG;
-            ctx.fillRect(0, 0, CW, HY);
-
-            /* Sun corona */
-            if (sx > -180 && sx < CW + 180) {
-                const corona = ctx.createRadialGradient(sx, sy, 0, sx, sy, 175);
-                corona.addColorStop(0.00, 'rgba(255,255,230,0.30)');
-                corona.addColorStop(0.28, 'rgba(255,240,170,0.12)');
-                corona.addColorStop(0.65, 'rgba(255,220,120,0.04)');
-                corona.addColorStop(1.00, 'rgba(255,200,80,0)');
-                ctx.fillStyle = corona;
-                ctx.fillRect(0, 0, CW, HY);
-
-                if (sx > -34 && sx < CW + 34) {
-                    ctx.fillStyle = '#fff5b0';
-                    ctx.beginPath(); ctx.arc(sx, sy, 27, 0, Math.PI * 2); ctx.fill();
-                    ctx.fillStyle = 'rgba(255,248,200,0.50)';
-                    ctx.beginPath(); ctx.arc(sx, sy, 44, 0, Math.PI * 2); ctx.fill();
-                }
-            }
-
-            /* ── CLOUDS (world-space — seamless across monitor boundaries) ──── */
-            cloudDefs.forEach((cl, i) => {
-                /* Current world angle, wrapped to −π/2 … +π/2 */
-                const raw = cl.baseAngle - time * cl.speed;
-                const w0 = ((raw + Math.PI / 2) % Math.PI + Math.PI) % Math.PI - Math.PI / 2;
-
-                /* Draw the cloud at its wrapped position AND at ±π (wrap ghost),
-                   so clouds never abruptly vanish at the panorama edges */
-                for (const wangle of [w0, w0 - Math.PI, w0 + Math.PI]) {
-                    /* Map world angle → canvas X for this monitor */
-                    const cxPx = CW * 0.5 + (wangle - angleRad) / thetaStepRad * CW;
-                    const rxPx = cl.rxRad / thetaStepRad * CW;
-
-                    if (cxPx + rxPx * 2.2 < 0 || cxPx - rxPx * 2.2 > CW) continue;
-
-                    const cyPx = cl.yFrac * HY;
-
-                    for (let cp = 0; cp < 3; cp++) {
-                        const offX = (cp - 1) * rxPx * 0.48;
-                        const offY = cp === 1 ? -cl.ry * 0.30 : 0;
-                        const cg = ctx.createRadialGradient(
-                            cxPx + offX, cyPx + offY, 0,
-                            cxPx + offX, cyPx + offY, rxPx * 0.88
-                        );
-                        cg.addColorStop(0, `rgba(230,242,252,${cl.alpha})`);
-                        cg.addColorStop(0.55, `rgba(210,232,248,${cl.alpha * 0.52})`);
-                        cg.addColorStop(1, 'rgba(190,220,245,0)');
-                        ctx.fillStyle = cg;
-                        ctx.beginPath();
-                        ctx.ellipse(cxPx + offX, cyPx + offY, rxPx * 0.92, cl.ry, 0, 0, Math.PI * 2);
-                        ctx.fill();
-                    }
-                }
-            });
-
-            /* Horizon haze */
-            const haze = ctx.createLinearGradient(0, HY - 28, 0, HY + 18);
-            haze.addColorStop(0, 'rgba(180,220,240,0)');
-            haze.addColorStop(0.55, 'rgba(210,235,248,0.22)');
-            haze.addColorStop(1, 'rgba(160,215,238,0)');
-            ctx.fillStyle = haze;
-            ctx.fillRect(0, HY - 28, CW, 46);
-
-            /* ── SEA (darker) ────────────────────────────────────────────────── */
-            const seaG = ctx.createLinearGradient(0, HY, 0, CH);
-            seaG.addColorStop(0.00, '#3a6e88');
-            seaG.addColorStop(0.08, '#1e4860');
-            seaG.addColorStop(0.32, '#0e2e42');
-            seaG.addColorStop(0.68, '#071e2e');
-            seaG.addColorStop(1.00, '#04101a');
-            ctx.fillStyle = seaG;
-            ctx.fillRect(0, HY, CW, CH - HY);
-
-            /* Sun reflection — soft oval brightness on water surface */
-            if (sx > -260 && sx < CW + 260) {
-                const rOval = ctx.createRadialGradient(sx, HY + 18, 0, sx, HY + 40, 210);
-                rOval.addColorStop(0.00, 'rgba(255,252,210,0.28)');
-                rOval.addColorStop(0.40, 'rgba(255,245,180,0.10)');
-                rOval.addColorStop(1.00, 'rgba(255,230,130,0)');
-                ctx.fillStyle = rOval;
-                ctx.fillRect(Math.max(0, sx - 260), HY, Math.min(CW - Math.max(0, sx - 260), 520), 80);
-            }
-
-            /* ── WAVES (faster: speed multiplier ×2.8) ───────────────────────── */
-            for (let row = 0; row < 12; row++) {
-                const t = row / 11;                        // 0 = distant, 1 = foreground
-                const wy = HY + t * (CH - HY);
-                const wl = 34 + t * 242;
-                const amp = 0.7 + t * 10.5;
-                const phi = time * (1.55 - t * 0.42) + row * 2.4;   // was 0.55 → 1.55
-                const alp = 0.06 + t * 0.14;
-
-                /* 3-frequency wave for organic look */
-                const waveAt = x =>
-                    Math.sin(x / wl * Math.PI * 2 + phi) * amp * 0.55
-                    + Math.sin(x / (wl * 0.67) * Math.PI * 2 + phi * 1.29) * amp * 0.28
-                    + Math.sin(x / (wl * 1.47) * Math.PI * 2 + phi * 0.71) * amp * 0.17;
-
-                /* Base wave stroke — darker sea tones */
-                const rb = Math.round(48 + t * 52);
-                const gb = Math.round(115 + t * 50);
-                const bb = Math.round(168 + t * 32);
-                ctx.strokeStyle = `rgba(${rb},${gb},${bb},${alp + 0.06})`;
-                ctx.lineWidth = 0.4 + t * 2.1;
-                ctx.beginPath();
-                for (let x = 0; x <= CW; x += 2) {
-                    const y = wy + waveAt(x);
-                    x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-                }
-                ctx.stroke();
-
-                /* Whitecaps — foreground rows only */
-                if (t > 0.45 && row % 2 === 0) {
-                    const capLen = 12 + t * 32;
-                    for (let x = (row * 47) % wl; x < CW; x += wl * 0.82) {
-                        const capX = x + wl * 0.25;
-                        const capY = wy + waveAt(capX);
-                        ctx.strokeStyle = `rgba(200,230,248,${alp * 0.85})`;
-                        ctx.lineWidth = 1.2 + t * 1.8;
-                        ctx.beginPath();
-                        ctx.moveTo(capX - capLen * 0.5, capY);
-                        ctx.lineTo(capX + capLen * 0.5, capY);
-                        ctx.stroke();
-                    }
-                }
-
-                /* Sun-glint shimmer */
-                const glintHW = 4 + t * 168;
-                const shimL = Math.max(0, sx - glintHW);
-                const shimR = Math.min(CW, sx + glintHW);
-                if (shimR > shimL && sx > -200 && sx < CW + 200) {
-                    ctx.strokeStyle = `rgba(255,252,210,${alp * 1.8 + 0.04})`;
-                    ctx.lineWidth = 0.5 + t * 1.6;
-                    ctx.beginPath();
-                    let first = true;
-                    for (let x = shimL; x <= shimR; x += 2) {
-                        const y = wy + waveAt(x);
-                        if (first) { ctx.moveTo(x, y); first = false; }
-                        else ctx.lineTo(x, y);
-                    }
-                    ctx.stroke();
-                }
-            }
-        }
-
-        /* Called every frame – redraws all monitor canvases and marks textures dirty */
-        function animateScreens(time) {
-            for (let i = 0; i < monitorCanvases.length; i++) {
-                const mc = monitorCanvases[i];
-                const ctx = mc.ctx;
-                ctx.clearRect(0, 0, SCR_CW, SCR_CH);
-                drawMonitorScene(ctx, mc.angle, mc.thetaStep, time);
-                monitorTextures[i].needsUpdate = true;
-            }
-        }
-
-        /* ─────────────────────────────────────────────────────────────────────────────
-           MONITOR FACTORY
-        ───────────────────────────────────────────────────────────────────────────── */
-        function createMonitor(angle_rad, thetaStep_rad, angle_deg) {
-            const g = new THREE.Group();
-
-            /* body (bezel) */
-            const body = new THREE.Mesh(new THREE.BoxGeometry(mW, mH, D), matBezel);
-            body.castShadow = true; body.receiveShadow = true;
-            g.add(body);
-
-            /* per-monitor animated canvas + texture */
-            const scrW = mW - BZ * 2;
-            const scrH = mH - BZ * 2;
-            const cv = document.createElement('canvas');
-            cv.width = SCR_CW; cv.height = SCR_CH;
-            const ctx = cv.getContext('2d');
-            monitorCanvases.push({ ctx, angle: angle_rad, thetaStep: thetaStep_rad });
-            const tex = new THREE.CanvasTexture(cv);
-            monitorTextures.push(tex);
-
-            const scrMat = new THREE.MeshBasicMaterial({ map: tex });
-            const scr = new THREE.Mesh(new THREE.PlaneGeometry(scrW, scrH), scrMat);
-            scr.position.z = D / 2 + 0.001;
-            g.add(scr);
-
-            /* subtle screen glow */
-            const glowMat = new THREE.MeshBasicMaterial({
-                color: 0x1a5080, transparent: true, opacity: 0.05,
-                blending: THREE.AdditiveBlending, depthWrite: false,
-            });
-            const glow = new THREE.Mesh(new THREE.PlaneGeometry(scrW + 0.008, scrH + 0.008), glowMat);
-            glow.position.z = D / 2 + 0.002;
-            g.add(glow);
-
-            /* angle label — lower-centre of screen face */
-            const txt = Math.abs(angle_deg) < 0.05
-                ? '0°'
-                : (angle_deg > 0 ? '+' : '') + angle_deg.toFixed(1) + '°';
-            const aDiv = document.createElement('div');
-            aDiv.className = 'angle-label';
-            aDiv.textContent = txt;
-            const aLbl = new CSS2DObject(aDiv);
-            aLbl.position.set(0, -(mH / 2 + 0.07), 0);
-            g.add(aLbl);
-
-            return g;
-        }
-
-        /* ─────────────────────────────────────────────────────────────────────────────
-           DIMENSION LINES
-        ───────────────────────────────────────────────────────────────────────────── */
-        const dimGroup = new THREE.Group();
-        scene.add(dimGroup);
-
-        const DIM_COL = 0xf0d046;
-        const dimSolidMat = new THREE.LineBasicMaterial({ color: DIM_COL, depthTest: false, transparent: true, opacity: 0.95 });
-        const dimFaintMat = new THREE.LineBasicMaterial({ color: DIM_COL, depthTest: false, transparent: true, opacity: 0.28 });
-
-        function fmtCm(m) { return (m * 100).toFixed(1) + ' cm'; }
-
-        function dimLine(p1, p2, mat) {
-            const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([p1.clone(), p2.clone()]), mat);
-            l.renderOrder = 100;
-            dimGroup.add(l);
-        }
-        function dimTick(pt, dir, halfLen = 0.09) {
-            dimLine(pt.clone().addScaledVector(dir, -halfLen), pt.clone().addScaledVector(dir, halfLen), dimSolidMat);
-        }
-        function dimLabel(pos, text) {
-            const div = document.createElement('div');
-            div.className = 'dim-label';
-            div.textContent = text;
-            const obj = new CSS2DObject(div);
-            obj.position.copy(pos);
-            dimGroup.add(obj);
-        }
-
-        function rebuildDimLines(N, R_back_m, elev_m, thetaStep, totalArc) {
-            /* clear previous */
-            while (dimGroup.children.length > 0) {
-                const c = dimGroup.children[0];
-                if (c.isCSS2DObject && c.element) c.element.remove();
-                dimGroup.remove(c);
-            }
-
-            const R_ctr = R_back_m - D / 2;
-            const R_front = R_back_m - D;
-            const halfArc = totalArc / 2;
-            const θ_outer = ((N - 1) / 2) * thetaStep;
-            const DY = 0.025;
-            const UP = new THREE.Vector3(0, 1, 0);
-            const RIGHT = new THREE.Vector3(1, 0, 0);
-            const FWD = new THREE.Vector3(0, 0, 1);
-
-            /* ── WIDTH (chord from leftmost to rightmost front edge) ─────────── */
-            const halfChord = R_front * Math.sin(θ_outer) + Math.cos(θ_outer) * mW / 2;
-            const wL = new THREE.Vector3(-halfChord, DY, -R_front);
-            const wR = new THREE.Vector3(halfChord, DY, -R_front);
-            dimLine(wL, wR, dimSolidMat);
-            dimTick(wL, UP); dimTick(wR, UP);
-            dimLine(new THREE.Vector3(-halfChord, DY, -R_front), new THREE.Vector3(-halfChord, elev_m, -R_front), dimFaintMat);
-            dimLine(new THREE.Vector3(halfChord, DY, -R_front), new THREE.Vector3(halfChord, elev_m, -R_front), dimFaintMat);
-            dimLabel(new THREE.Vector3(0, DY + 0.14, -R_front), `W  ${fmtCm(halfChord * 2)}`);
-
-            /* ── SAGITTA (how much the arc bows — center vs edge screen depth) ── */
-            const sag = R_front * (1 - Math.cos(halfArc));
-            if (sag > 0.005) {
-                const sx = halfChord + 0.22;
-                const pDeep = new THREE.Vector3(sx, DY, -R_front);
-                const pShallow = new THREE.Vector3(sx, DY, -R_front + sag);
-                dimLine(pDeep, pShallow, dimSolidMat);
-                dimTick(pDeep, RIGHT); dimTick(pShallow, RIGHT);
-                dimLine(new THREE.Vector3(0, DY, -R_front), pDeep, dimFaintMat);
-                dimLine(new THREE.Vector3(R_front * Math.sin(halfArc), DY, -R_front * Math.cos(halfArc)), pShallow, dimFaintMat);
-                dimLabel(new THREE.Vector3(sx + 0.16, DY + 0.14, (-R_front - R_front + sag) / 2), `D  ${fmtCm(sag)}`);
-            }
-
-            /* ── HEIGHT (elevation + monitor height) ─────────────────────────── */
-            const totalH = elev_m + mH;
-            const hx = halfChord + (sag > 0.005 ? 0.76 : 0.38);
-            const hz = -R_ctr * Math.cos(θ_outer);
-            const monRightX = R_ctr * Math.sin(θ_outer) + Math.cos(θ_outer) * mW / 2;
-
-            dimLine(new THREE.Vector3(hx, 0, hz), new THREE.Vector3(hx, totalH, hz), dimSolidMat);
-            dimTick(new THREE.Vector3(hx, 0, hz), FWD, 0.08);
-            dimTick(new THREE.Vector3(hx, elev_m, hz), FWD, 0.06);
-            dimTick(new THREE.Vector3(hx, totalH, hz), FWD, 0.08);
-            // extension lines to monitor right edge
-            dimLine(new THREE.Vector3(monRightX, elev_m, hz), new THREE.Vector3(hx, elev_m, hz), dimFaintMat);
-            dimLine(new THREE.Vector3(monRightX, totalH, hz), new THREE.Vector3(hx, totalH, hz), dimFaintMat);
-
-            if (elev_m > 0.015) {
-                dimLabel(new THREE.Vector3(hx + 0.10, elev_m / 2, hz), `elev  ${fmtCm(elev_m)}`);
-            }
-            dimLabel(new THREE.Vector3(hx + 0.10, elev_m + mH / 2, hz), `H  ${fmtCm(mH)}`);
-            dimLabel(new THREE.Vector3(hx + 0.10, totalH + 0.14, hz), `TOT  ${fmtCm(totalH)}`);
-        }
-
-        /* ─────────────────────────────────────────────────────────────────────────────
-           SCENE OBJECTS THAT ARE REBUILT ON EACH LAYOUT CHANGE
-        ───────────────────────────────────────────────────────────────────────────── */
-        let monitorGroup = new THREE.Group();
-        scene.add(monitorGroup);
-        let arcObjects = [];   // lines / cones on floor
-
-        function clearArc() {
-            arcObjects.forEach(o => {
-                if (o.isCSS2DObject && o.element) o.element.remove();
-                scene.remove(o);
-            });
-            arcObjects = [];
-        }
-
-        function buildLayout(N, R_back_m, elev_m) {
-            /* remove old monitors */
-            monitorCanvases = []; monitorTextures = [];
-            while (monitorGroup.children.length) {
-                const child = monitorGroup.children[0];
-                child.traverse(c => { if (c.isCSS2DObject && c.element) c.element.remove(); });
-                monitorGroup.remove(child);
-            }
-            clearArc();
-
-            const R_ctr = R_back_m - D / 2;  // radius to monitor centre
-            const R_front = R_back_m - D;      // radius to screen face
-            const centerY = elev_m + mH / 2;    // monitor centre height from floor
-
-            /* angular step: monitors touch at front face — chord at R_front = mW */
-            const thetaStep = 2 * Math.atan(mW / (2 * R_front));
-            const totalArc = N * thetaStep;
-
-            /* place monitors */
-            for (let i = 0; i < N; i++) {
-                const offset = i - (N - 1) / 2;           // e.g. −2,−1,0,1,2 for N=5
-                const angle = offset * thetaStep;         // radians from front (positive = right)
-
-                const angleDeg = offset * thetaStep * 180 / Math.PI;
-                const mon = createMonitor(angle, thetaStep, angleDeg);
-                mon.position.set(
-                    R_ctr * Math.sin(angle),
-                    centerY,
-                    -R_ctr * Math.cos(angle)
-                );
-                mon.rotation.y = -angle;
-                monitorGroup.add(mon);
-            }
-
-            /* ── floor arc guide ───────────────────────────────────────────────────── */
-            const arcPts = [];
-            const halfArc = totalArc / 2;
-            for (let s = 0; s <= 128; s++) {
-                const a = -halfArc + (s / 128) * totalArc;
-                arcPts.push(new THREE.Vector3(R_front * Math.sin(a), 0.004, -R_front * Math.cos(a)));
-            }
-            const arcLine = new THREE.Line(
-                new THREE.BufferGeometry().setFromPoints(arcPts),
-                new THREE.LineBasicMaterial({ color: 0x2a6a9a, transparent: true, opacity: 0.5 })
-            );
-            scene.add(arcLine); arcObjects.push(arcLine);
-
-            /* FOV cone lines */
-            const fovMat = new THREE.LineBasicMaterial({ color: 0x1a4a7a, transparent: true, opacity: 0.35 });
-            [[-halfArc, 0], [halfArc, 0]].forEach(([ang]) => {
-                const tip = new THREE.Vector3(0, 0.004, 0);
-                const edge = new THREE.Vector3(R_front * Math.sin(ang), 0.004, -R_front * Math.cos(ang));
-                const fovLine = new THREE.Line(
-                    new THREE.BufferGeometry().setFromPoints([tip, edge]),
-                    fovMat
-                );
-                scene.add(fovLine); arcObjects.push(fovLine);
-            });
-
-            /* back-of-monitor arc */
-            const backPts = [];
-            for (let s = 0; s <= 128; s++) {
-                const a = -halfArc + (s / 128) * totalArc;
-                backPts.push(new THREE.Vector3(R_back_m * Math.sin(a), 0.004, -R_back_m * Math.cos(a)));
-            }
-            const backLine = new THREE.Line(
-                new THREE.BufferGeometry().setFromPoints(backPts),
-                new THREE.LineBasicMaterial({ color: 0x1a3a5a, transparent: true, opacity: 0.3 })
-            );
-            scene.add(backLine); arcObjects.push(backLine);
-
-            /* ── HORIZON HEIGHT MARKER ─────────────────────────────────────────────── */
-            const halfArcForHorizon = totalArc / 2;
-            const horizLineHalfW = R_front * Math.sin(halfArcForHorizon) + Math.cos(halfArcForHorizon) * W / 2 + 0.40;
-            const horizLineMat = new THREE.LineBasicMaterial({ color: 0x80e0f0, depthTest: false, transparent: true, opacity: 0.70 });
-            const horizLine3D = new THREE.Line(
-                new THREE.BufferGeometry().setFromPoints([
-                    new THREE.Vector3(-horizLineHalfW, centerY, -R_front),
-                    new THREE.Vector3(horizLineHalfW, centerY, -R_front),
-                ]),
-                horizLineMat
-            );
-            horizLine3D.renderOrder = 80;
-            scene.add(horizLine3D); arcObjects.push(horizLine3D);
-
-            const hDiv = document.createElement('div');
-            hDiv.className = 'horizon-label';
-            hDiv.textContent = `horizon  ${fmtCm(centerY)}`;
-            const hLbl = new CSS2DObject(hDiv);
-            hLbl.position.set(-horizLineHalfW - 0.05, centerY, -R_front);
-            scene.add(hLbl); arcObjects.push(hLbl);
-
-            /* ── info panel ─────────────────────────────────────────────────────────── */
-            const totalDeg = (totalArc * 180 / Math.PI).toFixed(1);
-            const perDeg = (thetaStep * 180 / Math.PI).toFixed(1);
-            const vd = (R_front * 100).toFixed(0);
-            const al = (R_front * totalArc * 100).toFixed(0);
-
-            /* minimum radius for 180° (front-face formula) */
-            const R_front_min = mW / (2 * Math.tan(Math.PI / (2 * N)));
-            const R_back_min = (R_front_min + D) * 100;
-
-            /* dimension values */
-            const θ_outer = ((N - 1) / 2) * thetaStep;
-            const halfChord = R_front * Math.sin(θ_outer) + Math.cos(θ_outer) * mW / 2;
-            const sag = R_front * (1 - Math.cos(totalArc / 2));
-
-            document.getElementById('i-arc').textContent = totalDeg + '°';
-            document.getElementById('i-per').textContent = perDeg + '°';
-            document.getElementById('i-vd').textContent = vd + ' cm';
-            document.getElementById('i-al').textContent = al + ' cm';
-            document.getElementById('i-mr').textContent = R_back_min.toFixed(0) + ' cm';
-            document.getElementById('i-tw').textContent = fmtCm(halfChord * 2);
-            document.getElementById('i-sag').textContent = fmtCm(sag);
-            document.getElementById('i-mh').textContent = fmtCm(mH);
-            document.getElementById('i-th').textContent = fmtCm(elev_m + mH);
-
-            const over180 = totalArc > Math.PI;
-            document.getElementById('i-arc').classList.toggle('warn', over180);
-            document.getElementById('warn-box').classList.toggle('show', over180);
-
-            /* rebuild dimension lines */
-            rebuildDimLines(N, R_back_m, elev_m, thetaStep, totalArc);
-        }
-
-        /* ─────────────────────────────────────────────────────────────────────────────
-           ORBIT CONTROLS
-        ───────────────────────────────────────────────────────────────────────────── */
-        const orbit = new OrbitControls(camera, renderer.domElement);
-        orbit.enableDamping = true;
-        orbit.dampingFactor = 0.06;
-        orbit.minDistance = 0.3;
-        orbit.maxDistance = 25;
-        orbit.target.set(-1.187, 2.164, 0.907);
-        orbit.maxPolarAngle = Math.PI * 0.88;
-
-        /* ─────────────────────────────────────────────────────────────────────────────
-           FIRST-PERSON MODE
-        ───────────────────────────────────────────────────────────────────────────── */
-        let camMode = 'orbit';
-        let fpYaw = 0;
-        let fpDrag = false, fpLastX = 0;
-
-        /* ── Walk mode state ─────────────────────────────────────────────────────── */
-        const walkPos = new THREE.Vector3(0, EYE_Y, 0);
-        let walkYaw = 0;      // horizontal look angle (rad)
-        let walkPitch = 0;      // vertical look angle (rad)
-        let walkFov = 60;     // current field of view
-        let walkDrag = false, walkLastX = 0, walkLastY = 0;
-        const walkKeys = {};     // currently pressed key codes
-
-        function updateFP() {
-            camera.position.set(0, EYE_Y, 0);
-            camera.lookAt(Math.sin(fpYaw), EYE_Y, -Math.cos(fpYaw));
-        }
-
-        function updateWalk() {
-            camera.position.copy(walkPos);
-            const cosP = Math.cos(walkPitch);
-            camera.lookAt(
-                walkPos.x + Math.sin(walkYaw) * cosP,
-                walkPos.y + Math.sin(walkPitch),
-                walkPos.z - Math.cos(walkYaw) * cosP
-            );
-        }
-
-        function tickWalk(dt) {
-            const spd = 2.5; // m/s base movement speed
-            const fwd = new THREE.Vector3(Math.sin(walkYaw), 0, -Math.cos(walkYaw));
-            const right = new THREE.Vector3(Math.cos(walkYaw), 0, Math.sin(walkYaw));
-            if (walkKeys['KeyW'] || walkKeys['ArrowUp']) walkPos.addScaledVector(fwd, spd * dt);
-            if (walkKeys['KeyS'] || walkKeys['ArrowDown']) walkPos.addScaledVector(fwd, -spd * dt);
-            if (walkKeys['KeyA'] || walkKeys['ArrowLeft']) walkPos.addScaledVector(right, -spd * dt);
-            if (walkKeys['KeyD'] || walkKeys['ArrowRight']) walkPos.addScaledVector(right, spd * dt);
-            if (walkKeys['KeyE']) walkPos.y += spd * dt;
-            if (walkKeys['KeyQ']) walkPos.y -= spd * dt;
-            updateWalk();
-        }
-
-        renderer.domElement.addEventListener('mousedown', e => {
-            if (camMode === 'fp') { fpDrag = true; fpLastX = e.clientX; }
-            if (camMode === 'walk') { walkDrag = true; walkLastX = e.clientX; walkLastY = e.clientY; }
-        });
-        window.addEventListener('mouseup', () => { fpDrag = false; walkDrag = false; });
-        window.addEventListener('mousemove', e => {
-            if (fpDrag && camMode === 'fp') {
-                fpYaw -= (e.clientX - fpLastX) * 0.004;
-                fpYaw = Math.max(-Math.PI * 0.6, Math.min(Math.PI * 0.6, fpYaw));
-                fpLastX = e.clientX;
-                updateFP();
-            }
-            if (walkDrag && camMode === 'walk') {
-                walkYaw -= (e.clientX - walkLastX) * 0.003;
-                walkPitch += (e.clientY - walkLastY) * 0.003;
-                walkPitch = Math.max(-Math.PI * 0.44, Math.min(Math.PI * 0.44, walkPitch));
-                walkLastX = e.clientX; walkLastY = e.clientY;
-                updateWalk();
-            }
-        });
-
-        /* Scroll-wheel zoom in Walk mode (adjusts FOV) */
-        renderer.domElement.addEventListener('wheel', e => {
-            if (camMode !== 'walk') return;
-            walkFov = Math.max(20, Math.min(100, walkFov + e.deltaY * 0.05));
-            camera.fov = walkFov;
-            camera.updateProjectionMatrix();
-        }, { passive: true });
-
-        /* WASD keyboard movement */
-        window.addEventListener('keydown', e => {
-            if (camMode !== 'walk') return;
-            walkKeys[e.code] = true;
-            if (['KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyE', 'KeyQ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code))
-                e.preventDefault();
-        });
-        window.addEventListener('keyup', e => { walkKeys[e.code] = false; });
-
-        /* touch support for FP mode */
-        renderer.domElement.addEventListener('touchstart', e => {
-            if (camMode === 'fp') { fpDrag = true; fpLastX = e.touches[0].clientX; }
-        }, { passive: true });
-        window.addEventListener('touchend', () => { fpDrag = false; });
-        window.addEventListener('touchmove', e => {
-            if (fpDrag && camMode === 'fp') {
-                fpYaw -= (e.touches[0].clientX - fpLastX) * 0.004;
-                fpYaw = Math.max(-Math.PI * 0.6, Math.min(Math.PI * 0.6, fpYaw));
-                fpLastX = e.touches[0].clientX;
-                updateFP();
-            }
-        }, { passive: true });
-
-        /* ── TOP VIEW ─────────────────────────────────────────────────────────────── */
-        const topCam = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 200);
-        let topActive = false;
-        let _topSaved = null;
-
-        function fitTopCam() {
-            const box = new THREE.Box3().setFromObject(monitorGroup);
-            if (consoleGroup.children.length) box.expandByObject(consoleGroup);
-            if (box.isEmpty()) box.set(new THREE.Vector3(-3, 0, -5), new THREE.Vector3(3, 4, 2));
-            const size = new THREE.Vector3(); box.getSize(size);
-            const cx = (box.min.x + box.max.x) / 2;
-            const cz = (box.min.z + box.max.z) / 2;
-            const pad = 1.0;
-            const hw = size.x / 2 + pad;
-            const hd = size.z / 2 + pad;
-            const aspect = vp.clientWidth / vp.clientHeight;
-            let halfW, halfH;
-            if (hw / hd > aspect) { halfW = hw; halfH = hw / aspect; }
-            else { halfH = hd; halfW = hd * aspect; }
-            topCam.left = -halfW; topCam.right = halfW;
-            topCam.top = halfH; topCam.bottom = -halfH;
-            topCam.position.set(cx, 80, cz);
-            topCam.up.set(0, 0, -1);
-            topCam.lookAt(cx, 0, cz);
-            topCam.updateProjectionMatrix();
-        }
-
-        function _applyTopMat(mat, hex, opacity = 1) {
-            if (!mat) return;
-            if (mat.color) mat.color.set(hex);
-            if (mat.emissive) mat.emissive.set(0x000000);
-            if (mat.map !== undefined) mat.map = null;
-            mat.opacity = opacity; mat.transparent = opacity < 1;
-            if (mat.roughness !== undefined) mat.roughness = 0.8;
-            if (mat.metalness !== undefined) mat.metalness = 0;
-            mat.needsUpdate = true;
-        }
-
-        function applyTopViewToSceneObjects() {
-            arcObjects.forEach(o => {
-                if ((o.isLine || o.isMesh) && o.material) _applyTopMat(o.material, 0x666666, 0.9);
-            });
-            monitorGroup.traverse(c => {
-                if (c.isMesh && c.material && c.material !== matBezel) {
-                    const mats = Array.isArray(c.material) ? c.material : [c.material];
-                    mats.forEach(m => _applyTopMat(m, 0xdddddd, 1));
-                }
-            });
-        }
-
-        function enterTopView() {
-            orbit.enabled = false;
-            topActive = true;
-            _topSaved = {
-                bg: scene.background.clone(),
-                fog: scene.fog,
-                ambientColor: ambientLight.color.clone(),
-                ambientIntensity: ambientLight.intensity,
-                hemiSkyColor: hemiLight.color.clone(),
-                hemiGroundColor: hemiLight.groundColor.clone(),
-                hemiIntensity: hemiLight.intensity,
-                sunColor: sun.color.clone(),
-                sunIntensity: sun.intensity,
-                floorColor: floor.material.color.clone(),
-                floorRoughness: floor.material.roughness,
-                bezelColor: matBezel.color.clone(),
-                bezelRoughness: matBezel.roughness,
-                bezelMetalness: matBezel.metalness,
-                opRingColor: opRing.material.color.clone(),
-                opRingOpacity: opRing.material.opacity,
-                consMats: [],
-            };
-            // Save & gray out console group (loaded from FBX, not recreated on refresh)
-            consoleGroup.traverse(c => {
-                if (c.isMesh && c.material) {
-                    const mats = Array.isArray(c.material) ? c.material : [c.material];
-                    mats.forEach(m => {
-                        _topSaved.consMats.push({
-                            mat: m,
-                            color: m.color ? m.color.clone() : null,
-                            emissive: m.emissive ? m.emissive.clone() : null,
-                            map: m.map !== undefined ? m.map : undefined,
-                            opacity: m.opacity, transparent: m.transparent,
-                            roughness: m.roughness, metalness: m.metalness,
-                        });
-                        _applyTopMat(m, 0x999999);
-                    });
-                }
-            });
-            scene.background = new THREE.Color(0xffffff);
-            scene.fog = null;
-            ambientLight.color.set(0xffffff); ambientLight.intensity = 3;
-            hemiLight.intensity = 0;
-            sun.intensity = 0;
-            floor.material.color.set(0xffffff); floor.material.roughness = 0.8;
-            floor.material.needsUpdate = true;
-            const gridMats = Array.isArray(grid.material) ? grid.material : [grid.material];
-            gridMats.forEach(m => { if (m.color) m.color.set(0xcccccc); m.vertexColors = false; m.needsUpdate = true; });
-            matBezel.color.set(0x888888); matBezel.roughness = 0.8; matBezel.metalness = 0;
-            matBezel.needsUpdate = true;
-            opRing.material.color.set(0x444444); opRing.material.opacity = 0.8;
-            applyTopViewToSceneObjects();
-            fitTopCam();
-            document.body.classList.add('top-view');
-        }
-
-        function exitTopView() {
-            if (!_topSaved) return;
-            topActive = false;
-            const s = _topSaved; _topSaved = null;
-            scene.background = s.bg;
-            scene.fog = s.fog;
-            ambientLight.color.copy(s.ambientColor); ambientLight.intensity = s.ambientIntensity;
-            hemiLight.color.copy(s.hemiSkyColor); hemiLight.groundColor.copy(s.hemiGroundColor);
-            hemiLight.intensity = s.hemiIntensity;
-            sun.color.copy(s.sunColor); sun.intensity = s.sunIntensity;
-            floor.material.color.copy(s.floorColor); floor.material.roughness = s.floorRoughness;
-            floor.material.needsUpdate = true;
-            matBezel.color.copy(s.bezelColor); matBezel.roughness = s.bezelRoughness;
-            matBezel.metalness = s.bezelMetalness; matBezel.needsUpdate = true;
-            opRing.material.color.copy(s.opRingColor); opRing.material.opacity = s.opRingOpacity;
-            s.consMats.forEach(({ mat, color, emissive, map, opacity, transparent, roughness, metalness }) => {
-                if (mat.color && color) mat.color.copy(color);
-                if (mat.emissive && emissive) mat.emissive.copy(emissive);
-                if (map !== undefined) mat.map = map;
-                mat.opacity = opacity; mat.transparent = transparent;
-                if (roughness !== undefined) mat.roughness = roughness;
-                if (metalness !== undefined) mat.metalness = metalness;
-                mat.needsUpdate = true;
-            });
-            // Recreate grid to restore vertex colors
-            scene.remove(grid);
-            grid = new THREE.GridHelper(50, Math.round(50 / gridCellSize), 0x0d2035, 0x0d2035);
-            grid.position.y = 0.001;
-            scene.add(grid);
-            // Rebuild arc objects and monitor materials
-            refresh();
-            document.body.classList.remove('top-view');
-        }
-
-        window.setCam = function (mode) {
-            if (topActive) exitTopView();
-            camMode = mode;
-            document.getElementById('btn-orb').classList.toggle('active', mode === 'orbit');
-            document.getElementById('btn-fp').classList.toggle('active', mode === 'fp');
-            document.getElementById('btn-walk').classList.toggle('active', mode === 'walk');
-            document.getElementById('btn-top').classList.toggle('active', mode === 'top');
-
-            if (mode === 'top') {
-                enterTopView();
-                document.getElementById('cam-hint').textContent =
-                    'Top-down orthographic view · print-ready';
-                return;
-            }
-
-            // Always restore default FOV when switching modes
-            camera.fov = 60;
-            camera.updateProjectionMatrix();
-
-            if (mode === 'orbit') {
-                orbit.enabled = true;
-                camera.position.set(-1.567, 2.643, 1.699);
-                orbit.target.set(-1.187, 2.164, 0.907);
-                document.getElementById('cam-hint').textContent =
-                    'Left-drag to orbit · Scroll to zoom · Right-drag to pan';
-            } else if (mode === 'fp') {
-                orbit.enabled = false;
-                fpYaw = 0;
-                updateFP();
-                document.getElementById('cam-hint').textContent =
-                    'Left-drag (or touch-drag) to look left/right';
-            } else { // walk
-                orbit.enabled = false;
-                walkPos.set(0, EYE_Y, 0);
-                walkYaw = 0; walkPitch = 0; walkFov = 60;
-                updateWalk();
-                document.getElementById('cam-hint').textContent =
-                    'WASD to move · Left-drag to look · Scroll to zoom';
-            }
-        };
-
-        window.togglePanel = function () {
-            const panel = document.getElementById('panel');
-            const btn = document.getElementById('panel-toggle');
-            panel.classList.toggle('hidden');
-            btn.textContent = panel.classList.contains('hidden') ? '›' : '‹';
-            setTimeout(resize, 260); // re-fit canvas after transition ends
-        };
-
-        window.toggleSection = function (titleEl) {
-            titleEl.classList.toggle('collapsed');
-            titleEl.nextElementSibling.classList.toggle('collapsed');
-        };
-
-        /* ─────────────────────────────────────────────────────────────────────────────
-           SHARE DIALOG
-        ───────────────────────────────────────────────────────────────────────────── */
-        window.openShareDialog = function () {
-            const params = new URLSearchParams();
-            params.set('n', document.querySelector('input[name="cnt"]:checked').value);
-            params.set('orient', document.querySelector('input[name="orient"]:checked').value);
-            params.set('r', document.getElementById('r-num').value);
-            params.set('elev', document.getElementById('elev-num').value);
-            params.set('cdist', document.getElementById('cdist-num').value);
-            params.set('model', document.getElementById('monitor-model-select').value);
-            const url = location.origin + location.pathname + '?' + params.toString();
-            document.getElementById('share-url').value = url;
-
-            const sel = document.getElementById('monitor-model-select');
-            const modelText = sel.options[sel.selectedIndex]?.text || '—';
-            const orient = params.get('orient');
-            document.getElementById('share-params').innerHTML = [
-                ['Monitors', params.get('n')],
-                ['Orientation', orient === 'landscape' ? '↔ Landscape' : '↕ Portrait'],
-                ['Radius to back of monitors', params.get('r') + ' cm'],
-                ['Elevation', params.get('elev') + ' cm'],
-                ['Distance to central monitor', params.get('cdist') + ' cm'],
-                ['Monitor model', modelText],
-            ].map(([k, v]) => `<div class="share-row"><span>${k}</span><span>${v}</span></div>`).join('');
-
-            document.getElementById('share-copy-btn').textContent = 'Copy Link';
-            document.getElementById('share-backdrop').classList.add('open');
-        };
-
-        window.closeShareBackdrop = function (e) {
-            if (e.target === document.getElementById('share-backdrop'))
-                document.getElementById('share-backdrop').classList.remove('open');
-        };
-
-        window.closeShareDialog = function () {
-            document.getElementById('share-backdrop').classList.remove('open');
-        };
-
-        window.copyShareLink = function () {
-            const val = document.getElementById('share-url').value;
-            navigator.clipboard.writeText(val).then(() => {
-                const btn = document.getElementById('share-copy-btn');
-                btn.textContent = '✓ Copied!';
-                setTimeout(() => { btn.textContent = 'Copy Link'; }, 2000);
-            }).catch(() => {
-                document.getElementById('share-url').select();
-                document.execCommand('copy');
-            });
-        };
-
-        window.changeGridSize = function (delta) {
-            const next = Math.round((gridCellSize + delta) * 100) / 100;
-            if (next < 0.1 || next > 5.0) return; // clamp: 10 cm – 500 cm
-            gridCellSize = next;
-            scene.remove(grid);
-            const divisions = Math.round(50 / gridCellSize);
-            grid = new THREE.GridHelper(50, divisions, 0x0d2035, 0x0d2035);
-            grid.position.y = 0.001;
-            scene.add(grid);
-            document.getElementById('grid-size-label').textContent =
-                'Grid: ' + Math.round(gridCellSize * 100) + ' cm';
-        };
-
-        /* ─────────────────────────────────────────────────────────────────────────────
-           CONTROLS WIRING
-        ───────────────────────────────────────────────────────────────────────────── */
-        function getN() { return parseInt(document.querySelector('input[name="cnt"]:checked').value); }
-        function getR() { return parseFloat(document.getElementById('r-num').value) / 100; }
-        function getElev() { return parseFloat(document.getElementById('elev-num').value) / 100; }
-        function getConsoleDist() { return parseFloat(document.getElementById('cdist-num').value) / 100; }
-
-        function checkCollisions() {
-            collisionHelpers.forEach(h => scene.remove(h));
-            collisionHelpers = [];
-            if (consoleGroup.children.length === 0) return;
-
-            // Force-update world matrices so position changes made this frame are reflected
-            // before Box3/OBB calculations (Three.js defers matrixWorld updates to the render loop)
-            consoleGroup.updateWorldMatrix(true, true);
-            monitorGroup.updateWorldMatrix(true, true);
-
-            // Build an OBB per monitor body (respects Y-rotation → no inflated AABB false positives)
-            const monOBBs = monitorGroup.children.map(mon => {
-                const body = mon.children.find(c => c.isMesh) || mon;
-                if (!body.geometry.boundingBox) body.geometry.computeBoundingBox();
-                const obb = new OBB().fromBox3(body.geometry.boundingBox);
-                obb.applyMatrix4(body.matrixWorld);
-                return { obb, mon };
-            });
-
-            let hasCollision = false;
-            const hitMonitors = new Set();
-
-            consoleGroup.children.forEach(obj => {
-                const cb = new THREE.Box3().setFromObject(obj);
-                const hits = monOBBs.filter(({ obb }) => obb.intersectsBox3(cb));
-                if (hits.length > 0) {
-                    hasCollision = true;
-                    const h = new THREE.Box3Helper(cb, 0xff2020);
-                    h.material.depthTest = false;
-                    scene.add(h); collisionHelpers.push(h);
-                    hits.forEach(({ mon }) => hitMonitors.add(mon));
-                }
-            });
-
-            hitMonitors.forEach(mon => {
-                const mb = new THREE.Box3().setFromObject(mon);
-                const h = new THREE.Box3Helper(mb, 0xff2020);
-                h.material.depthTest = false;
-                scene.add(h); collisionHelpers.push(h);
-            });
-
-            document.getElementById('collision-warn').classList.toggle('show', hasCollision);
-        }
-
-        function updateDepthLine() {
-            const R_back = getR();
-            const R_front = R_back - D;
-            const consoleFrontWorldZ = consoleGroup.position.z + consoleFrontZLocal;
-            const monitorBackWorldZ = -R_back;
-            const totalDepthM = consoleFrontWorldZ - monitorBackWorldZ;
-
-            // X position: left of the layout arc (same approach as sagitta line)
-            const N = getN();
-            const thetaStep = 2 * Math.atan(mW / (2 * R_front));
-            const thetaOuter = ((N - 1) / 2) * thetaStep;
-            const halfChord = R_front * Math.sin(thetaOuter) + Math.cos(thetaOuter) * mW / 2;
-            const dx = -(halfChord + 0.45); // 45 cm left of the arc left edge
-            const DY = 0.006;
-            const TK = 0.10; // tick half-length in X
-
-            const p = depthSegsGeo.attributes.position;
-            // main line
-            p.setXYZ(0, dx, DY, consoleFrontWorldZ);
-            p.setXYZ(1, dx, DY, monitorBackWorldZ);
-            // front-console tick
-            p.setXYZ(2, dx - TK, DY, consoleFrontWorldZ);
-            p.setXYZ(3, dx + TK, DY, consoleFrontWorldZ);
-            // back-monitor tick
-            p.setXYZ(4, dx - TK, DY, monitorBackWorldZ);
-            p.setXYZ(5, dx + TK, DY, monitorBackWorldZ);
-            p.needsUpdate = true;
-
-            // Label at midpoint, offset left
-            const midZ = (consoleFrontWorldZ + monitorBackWorldZ) / 2;
-            depthLabelObj.position.set(dx - 0.05, DY + 0.12, midZ);
-            depthLabelDiv.textContent = `Layout Depth  ${fmtCm(totalDepthM)}`;
-
-            // Update panel
-            const el = document.getElementById('i-layout-depth');
-            if (el) el.textContent = consoleGroup.children.length > 0 ? fmtCm(totalDepthM) : '—';
-        }
-
-        function updateConsoleGroupZ() {
-            const R_front = getR() - D;
-            consoleGroup.position.z = -R_front + getConsoleDist() - consoleBackZLocal;
-
-            // Update orange distance line
-            const monFrontZ = -R_front;
-            const conBackZ = consoleGroup.position.z + consoleBackZLocal;
-            const lineY = 1.0;
-            const pos = distLineGeo.attributes.position;
-            pos.setXYZ(0, 0, lineY, conBackZ);
-            pos.setXYZ(1, 0, lineY, monFrontZ);
-            pos.needsUpdate = true;
-
-            // Update label: midpoint of the line, slightly above
-            const midZ = (conBackZ + monFrontZ) / 2;
-            distLabelObj.position.set(0, lineY + 0.12, midZ);
-            distLabelDiv.textContent = `dist  ${Math.round(getConsoleDist() * 100)} cm`;
-
-            updateDepthLine();
-            checkCollisions();
-        }
-
-        function refresh() { buildLayout(getN(), getR(), getElev()); updateConsoleGroupZ(); updateCostLabel(); if (topActive) { applyTopViewToSceneObjects(); fitTopCam(); } }
-
-        document.querySelectorAll('input[name="cnt"]').forEach(r => r.addEventListener('change', refresh));
-
-        document.querySelectorAll('input[name="orient"]').forEach(r => r.addEventListener('change', () => {
-            const landscape = document.getElementById('o-landscape').checked;
-            mW = landscape ? H : W;
-            mH = landscape ? W : H;
-            SCR_CW = landscape ? 1024 : 512;
-            SCR_CH = landscape ? 512 : 1024;
-            HORIZ_Y = Math.round(SCR_CH * 0.50);
-            const label = landscape ? 'Landscape' : 'Portrait';
-            document.getElementById('spec-orient').textContent = label;
-            document.getElementById('overlay-orient').textContent = label;
-            refresh();
-        }));
-
-        const rNum = document.getElementById('r-num');
-        const rRng = document.getElementById('r-rng');
-        rNum.addEventListener('input', () => { rRng.value = rNum.value; refresh(); });
-        rRng.addEventListener('input', () => { rNum.value = rRng.value; refresh(); });
-
-        const eNum = document.getElementById('elev-num');
-        const eRng = document.getElementById('elev-rng');
-        eNum.addEventListener('input', () => { eRng.value = eNum.value; refresh(); });
-        eRng.addEventListener('input', () => { eNum.value = eRng.value; refresh(); });
-
-        const cdNum = document.getElementById('cdist-num');
-        const cdRng = document.getElementById('cdist-rng');
-        cdNum.addEventListener('input', () => { cdRng.value = cdNum.value; updateConsoleGroupZ(); });
-        cdRng.addEventListener('input', () => { cdNum.value = cdRng.value; updateConsoleGroupZ(); });
-
-        /* ─────────────────────────────────────────────────────────────────────────────
-           MONITOR MODEL LOADER
-        ───────────────────────────────────────────────────────────────────────────── */
-        let currentMonitorPrice = 0;
-
-        function updateCostLabel() {
-            const total = currentMonitorPrice * getN();
-            document.getElementById('cost-lbl').textContent =
-                'TOTAL Cost: ' + total.toLocaleString('en-US') + ' €';
-        }
-
-        function applyMonitorModel(m) {
-            W = m.Width / 1000;
-            H = m.Height / 1000;
-            D = m.Depth / 1000;
-            BZ = m.Bezel / 1000;
-            const landscape = document.getElementById('o-landscape').checked;
-            mW = landscape ? H : W;
-            mH = landscape ? W : H;
-            document.getElementById('spec-size').textContent = m.Size + ' diagonal';
-            document.getElementById('spec-width').textContent = m.Width + ' mm';
-            document.getElementById('spec-height').textContent = m.Height + ' mm';
-            document.getElementById('spec-depth').textContent = m.Depth + ' mm';
-            document.getElementById('spec-bezel').textContent = m.Bezel + ' mm';
-            const linkEl = document.getElementById('spec-link');
-            if (m.Link) {
-                linkEl.innerHTML = '<a href="' + m.Link + '" target="_blank" rel="noopener noreferrer">URL</a>';
-            } else {
-                linkEl.textContent = '—';
-            }
-            document.getElementById('overlay-model').textContent = m.Model + ' · ' + m.Size;
-            document.getElementById('cost-comment').textContent = m.Comment || '';
-            currentMonitorPrice = m.Price;
-            refresh();
-        }
-
-        fetch('https://n8n.moltce.net/webhook/0712ce49-6bcb-4e42-a1ef-ae98b34e240a')
-            .then(r => r.json())
-            .then(models => {
-                const sel = document.getElementById('monitor-model-select');
-                sel.innerHTML = '';
-                models.forEach((m, i) => {
-                    const opt = document.createElement('option');
-                    opt.value = i;
-                    opt.textContent = m.Model + ' (' + m.Size + ')';
-                    sel.appendChild(opt);
-                });
-                sel.addEventListener('change', () => applyMonitorModel(models[parseInt(sel.value)]));
-
-                // Restore state from URL query params (if any)
-                const urlP = new URLSearchParams(location.search);
-                const modelIdx = urlP.has('model')
-                    ? Math.max(0, Math.min(models.length - 1, parseInt(urlP.get('model')) || 0))
-                    : 0;
-                sel.value = modelIdx;
-
-                if (urlP.has('n')) {
-                    const r = document.querySelector(`input[name="cnt"][value="${urlP.get('n')}"]`);
-                    if (r) r.checked = true;
-                }
-                [['r', 'r-num', 'r-rng'], ['elev', 'elev-num', 'elev-rng'], ['cdist', 'cdist-num', 'cdist-rng']]
-                    .forEach(([key, numId, rngId]) => {
-                        if (urlP.has(key)) {
-                            document.getElementById(numId).value = urlP.get(key);
-                            document.getElementById(rngId).value = urlP.get(key);
-                        }
-                    });
-
-                // Apply model (sets W/H dims, calls refresh)
-                applyMonitorModel(models[modelIdx]);
-
-                // Apply orientation after model so mW/mH are computed from correct dims
-                if (urlP.has('orient')) {
-                    const r = document.querySelector(`input[name="orient"][value="${urlP.get('orient')}"]`);
-                    if (r && !r.checked) { r.checked = true; r.dispatchEvent(new Event('change')); }
-                }
-            })
-            .catch(() => {
-                const sel = document.getElementById('monitor-model-select');
-                sel.innerHTML = '<option value="">Failed to load models</option>';
-            });
-
-        /* ─────────────────────────────────────────────────────────────────────────────
-           RESIZE
-        ───────────────────────────────────────────────────────────────────────────── */
-        function resize() {
-            const w = vp.clientWidth, h = vp.clientHeight;
-            camera.aspect = w / h;
-            camera.updateProjectionMatrix();
-            renderer.setSize(w, h);
-            labelRenderer.setSize(w, h);
-            if (topActive) fitTopCam();
-        }
-        window.addEventListener('resize', resize);
-        resize();
-
-        /* ─────────────────────────────────────────────────────────────────────────────
-           INITIAL BUILD + RENDER LOOP
-        ───────────────────────────────────────────────────────────────────────────── */
-        refresh();
-
-        let lastTs = 0;
-        (function animate(ts) {
-            const dt = Math.min((ts - lastTs) / 1000, 0.05); // cap at 50 ms to avoid jumps
-            lastTs = ts;
-            requestAnimationFrame(animate);
-            animateScreens(ts / 1000);
-            if (camMode === 'orbit') orbit.update();
-            if (camMode === 'walk') tickWalk(dt);
-            const activeCam = topActive ? topCam : camera;
-            renderer.render(scene, activeCam);
-            labelRenderer.render(scene, activeCam);
-
-            // Update camera overlay (skip when top view hides it)
-            if (!topActive) {
-                const p = camera.position;
-                const dir = new THREE.Vector3();
-                camera.getWorldDirection(dir);
-                const lookAt = p.clone().addScaledVector(dir, 1);
-                document.getElementById('cam-mode-lbl').textContent =
-                    `Mode: ${camMode === 'orbit' ? 'Orbit' : camMode === 'fp' ? 'First-Person' : 'Walk'}`;
-                document.getElementById('cam-pos-lbl').textContent =
-                    `Pos  X ${(p.x * 100).toFixed(1)} cm  Y ${(p.y * 100).toFixed(1)} cm  Z ${(p.z * 100).toFixed(1)} cm`;
-                document.getElementById('cam-look-lbl').textContent =
-                    `Look X ${(lookAt.x * 100).toFixed(1)} cm  Y ${(lookAt.y * 100).toFixed(1)} cm  Z ${(lookAt.z * 100).toFixed(1)} cm`;
-                document.getElementById('cam-fov-lbl').textContent =
-                    `FOV ${camera.fov.toFixed(0)}°`;
-            }
-        })(0);
-    </script>
+  <script type="module">import('./video-wall-model.js?v='+Date.now());</script>
 </body>
 
 </html>

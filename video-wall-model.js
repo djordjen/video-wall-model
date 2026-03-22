@@ -1,0 +1,191 @@
+// ── Entry Point ──────────────────────────────────────────────────────────
+// Imports all modules, wires state change handlers, and runs the animation loop.
+
+import * as THREE from 'three';
+import { state } from './js/state.js';
+import {
+  scene, renderer, camera, labelRenderer, vp,
+  layoutGroup, consoleGroup, frameGroup, monitorGroup,
+  topCam, resize
+} from './js/scene-setup.js';
+import {
+  oceanScene, oceanCamera, oceanWater, oceanSkyUniforms, oceanRTT
+} from './js/ocean.js';
+import { buildLayout, arcObjects, updateScreenGlowLights } from './js/monitors.js';
+import { buildFrameDispatch, updateFrameWeightLabel } from './js/frames.js';
+import {
+  orbit, topActive, tickWalk, setCam, fitTopCam,
+  applyTopViewToSceneObjects, setRoomModelRef
+} from './js/cameras.js';
+import {
+  loadRoom, loadConsoles, roomModel, tickGarageDoor
+} from './js/room.js';
+import {
+  updateConsoleGroupZ, applyDimLinesVisibility, updateWallDimLines
+} from './js/dimensions.js';
+import { checkCollisions } from './js/collision.js';
+import {
+  initUI, loadMonitorModels, loadPresets,
+  openShareDialog, closeShareBackdrop, closeShareDialog, copyShareLink,
+  openAnalysisDialog, closeAnalysisBackdrop, closeAnalysisDialog,
+  changeGridSize, toggleSection, resetLayoutPosition
+} from './js/ui.js';
+
+// ── Core refresh function ────────────────────────────────────────────────
+
+function refresh() {
+  buildLayout();
+  updateConsoleGroupZ();
+  updateCostLabel();
+  applyDimLinesVisibility(arcObjects);
+  updateScreenGlowLights();
+  checkCollisions();
+  if (topActive) { applyTopViewToSceneObjects(arcObjects); fitTopCam(); }
+}
+
+function updateCostLabel() {
+  document.getElementById('cost-lbl').textContent =
+    'TOTAL Cost: ' + (state.get('monitorPrice') * state.get('monitorCount')).toLocaleString('en-US') + ' €';
+}
+
+function updateLayoutPosition() {
+  layoutGroup.position.x = state.layoutXM;
+  layoutGroup.position.z = state.layoutZM;
+  layoutGroup.rotation.y = state.layoutRotRad;
+  updateWallDimLines();
+  checkCollisions();
+  if (topActive) fitTopCam();
+}
+
+// ── State change handlers ────────────────────────────────────────────────
+
+// Layout-affecting parameters → full refresh
+const layoutKeys = ['monitorCount', 'radius', 'elevation', 'orientation',
+                    'monitorWidth', 'monitorHeight', 'monitorDepth', 'monitorBezel'];
+layoutKeys.forEach(key => {
+  state.addEventListener(`change:${key}`, refresh);
+});
+
+// Console distance → position update + collision check
+state.addEventListener('change:consoleDist', () => {
+  updateConsoleGroupZ();
+  checkCollisions();
+});
+
+// Layout position → move group
+['layoutX', 'layoutZ', 'layoutRot'].forEach(key => {
+  state.addEventListener(`change:${key}`, updateLayoutPosition);
+});
+
+// Frame visibility/type → rebuild frame
+state.addEventListener('change:frameVisible', () => {
+  if (state.get('frameVisible')) {
+    frameGroup.visible = true;
+    buildFrameDispatch();
+  } else {
+    frameGroup.visible = false;
+    updateFrameWeightLabel();
+  }
+});
+state.addEventListener('change:frameType', () => {
+  if (state.get('frameVisible')) buildFrameDispatch();
+});
+
+// Dim lines toggle
+state.addEventListener('change:dimLinesVisible', () => {
+  applyDimLinesVisibility(arcObjects);
+});
+
+// Collision toggle
+state.addEventListener('change:collisionEnabled', () => {
+  checkCollisions();
+});
+
+// Monitor price change → update cost
+state.addEventListener('change:monitorPrice', updateCostLabel);
+
+// ── Expose window globals for HTML onclick attributes ────────────────────
+
+window.setCam = (mode) => setCam(mode, refresh, arcObjects);
+window.togglePanel = () => {
+  const panel = document.getElementById('panel'), btn = document.getElementById('panel-toggle');
+  panel.classList.toggle('hidden');
+  btn.textContent = panel.classList.contains('hidden') ? '›' : '‹';
+  setTimeout(resize, 260);
+};
+window.toggleSection = toggleSection;
+window.openShareDialog = openShareDialog;
+window.closeShareBackdrop = closeShareBackdrop;
+window.closeShareDialog = closeShareDialog;
+window.copyShareLink = copyShareLink;
+window.openAnalysisDialog = openAnalysisDialog;
+window.closeAnalysisBackdrop = closeAnalysisBackdrop;
+window.closeAnalysisDialog = closeAnalysisDialog;
+window.changeGridSize = changeGridSize;
+window.resetLayoutPosition = resetLayoutPosition;
+
+// ── Initialize ───────────────────────────────────────────────────────────
+
+initUI();
+loadConsoles(() => {
+  updateConsoleGroupZ();
+  checkCollisions();
+});
+loadRoom();
+loadMonitorModels().then(() => {
+  // After models load and apply, do initial refresh + layout position
+  refresh();
+  updateLayoutPosition();
+});
+loadPresets();
+
+// Pass room model reference to cameras for top-view fitting
+// (checked periodically since room loads async)
+const _roomRefInterval = setInterval(() => {
+  if (roomModel) {
+    setRoomModelRef(roomModel);
+    clearInterval(_roomRefInterval);
+  }
+}, 500);
+
+// ── Animation Loop ───────────────────────────────────────────────────────
+
+let lastTs = 0;
+(function animate(ts) {
+  const dt = Math.min((ts - lastTs) / 1000, 0.05);
+  lastTs = ts;
+  requestAnimationFrame(animate);
+
+  tickGarageDoor(dt);
+
+  // Ocean animation
+  oceanWater.material.uniforms['time'].value += 1.0 / 60.0;
+  if (oceanSkyUniforms['time']) oceanSkyUniforms['time'].value = ts / 1000;
+  renderer.setRenderTarget(oceanRTT); renderer.clear();
+  renderer.render(oceanScene, oceanCamera);
+  renderer.setRenderTarget(null);
+
+  // Camera update
+  if (state.get('cameraMode') === 'orbit') orbit.update();
+  if (state.get('cameraMode') === 'walk') tickWalk(dt);
+
+  // Render
+  const activeCam = topActive ? topCam : camera;
+  renderer.render(scene, activeCam);
+  labelRenderer.render(scene, activeCam);
+
+  // Camera HUD
+  if (!topActive) {
+    const p = camera.position, dir = new THREE.Vector3();
+    camera.getWorldDirection(dir);
+    const lookAt = p.clone().addScaledVector(dir, 1);
+    const mode = state.get('cameraMode');
+    document.getElementById('cam-mode-lbl').textContent =
+      `Mode: ${mode === 'orbit' ? 'Orbit' : mode === 'fp' ? 'First-Person' : 'Walk'}`;
+    document.getElementById('cam-pos-lbl').textContent =
+      `Pos  X ${(p.x*100).toFixed(1)} cm  Y ${(p.y*100).toFixed(1)} cm  Z ${(p.z*100).toFixed(1)} cm`;
+    document.getElementById('cam-look-lbl').textContent =
+      `Look X ${(lookAt.x*100).toFixed(1)} cm  Y ${(lookAt.y*100).toFixed(1)} cm  Z ${(lookAt.z*100).toFixed(1)} cm`;
+    document.getElementById('cam-fov-lbl').textContent = `FOV ${camera.fov.toFixed(0)}°`;
+  }
+})(0);

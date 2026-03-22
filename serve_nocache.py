@@ -1,5 +1,6 @@
 """Simple HTTP server with aggressive no-cache headers for development."""
 import http.server
+import socketserver
 import sys
 import os
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
@@ -25,9 +26,12 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
             del self.headers['If-None-Match']
         # Serve the main app for root URL instead of directory listing
         if self.path == '/':
-            self.path = '/video-wall-model-webgl.html'
+            self.path = '/video-wall-model.html'
         super().do_GET()
 
+class ThreadedHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    daemon_threads = True
+
 port = int(sys.argv[1]) if len(sys.argv) > 1 else 3400
-print(f'Serving on http://localhost:{port} (no-cache)')
-http.server.HTTPServer(('', port), NoCacheHandler).serve_forever()
+print(f'Serving on http://localhost:{port} (no-cache, threaded)')
+ThreadedHTTPServer(('', port), NoCacheHandler).serve_forever()
