@@ -144,6 +144,10 @@ export function initUI() {
   syncPair('lr-num', 'lr-rng', 'layoutRot');
 
   // Options toggles
+  document.getElementById('opt-simple-display').addEventListener('change', e => {
+    state.set('simpleDisplay', e.target.checked);
+  });
+
   document.getElementById('opt-cons-transp').addEventListener('change', e => {
     state.set('consoleTransparent', e.target.checked);
     const transparent = e.target.checked;

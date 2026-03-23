@@ -86,6 +86,7 @@ export const state = new AppState({
   egressVisible: false,
   fovVisible: false,
   heatmapVisible: false,
+  simpleDisplay: false,
 
   // Camera
   cameraMode: 'orbit',

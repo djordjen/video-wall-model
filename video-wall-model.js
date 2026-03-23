@@ -221,12 +221,14 @@ let lastTs = 0;
 
   tickGarageDoor(dt);
 
-  // Ocean animation
-  oceanWater.material.uniforms['time'].value += 1.0 / 60.0;
-  if (oceanSkyUniforms['time']) oceanSkyUniforms['time'].value = ts / 1000;
-  renderer.setRenderTarget(oceanRTT); renderer.clear();
-  renderer.render(oceanScene, oceanCamera);
-  renderer.setRenderTarget(null);
+  // Ocean animation (skip when simple display is active for performance)
+  if (!state.get('simpleDisplay')) {
+    oceanWater.material.uniforms['time'].value += 1.0 / 60.0;
+    if (oceanSkyUniforms['time']) oceanSkyUniforms['time'].value = ts / 1000;
+    renderer.setRenderTarget(oceanRTT); renderer.clear();
+    renderer.render(oceanScene, oceanCamera);
+    renderer.setRenderTarget(null);
+  }
 
   // Camera update
   if (state.get('cameraMode') === 'orbit') orbit.update();

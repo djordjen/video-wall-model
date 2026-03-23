@@ -51,6 +51,7 @@ export const oceanExposureUniform = { value: state.get('exposure') };
 export const oceanBloomStrengthUniform = { value: 0.0 };
 export const oceanBloomRadiusUniform = { value: 1.0 };
 export const oceanHalfArcUniform = { value: Math.PI / 3 };
+export const oceanSimpleUniform = { value: 0.0 };
 
 const oceanPMREM = new THREE.PMREMGenerator(renderer);
 const oceanPMREMScene = new THREE.Scene();
@@ -87,6 +88,9 @@ state.addEventListener('change:bloomStrength', () => {
 });
 state.addEventListener('change:bloomRadius', () => {
   oceanBloomRadiusUniform.value = 1.0 + state.get('bloomRadius') * 4.0;
+});
+state.addEventListener('change:simpleDisplay', () => {
+  oceanSimpleUniform.value = state.get('simpleDisplay') ? 1.0 : 0.0;
 });
 state.addEventListener('change:cloudCoverage', () => {
   if (oceanSkyUniforms['cloudCoverage']) oceanSkyUniforms['cloudCoverage'].value = state.get('cloudCoverage');

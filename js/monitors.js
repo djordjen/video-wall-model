@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { state } from './state.js';
 import { monitorGroup, layoutGroup, matBezel, screenGlowLights } from './scene-setup.js';
-import { oceanRTT, oceanHalfArcUniform, oceanBloomStrengthUniform, oceanBloomRadiusUniform, oceanExposureUniform, oceanCamera, OCEAN_W, OCEAN_H } from './ocean.js';
+import { oceanRTT, oceanHalfArcUniform, oceanBloomStrengthUniform, oceanBloomRadiusUniform, oceanExposureUniform, oceanSimpleUniform, oceanCamera, OCEAN_W, OCEAN_H } from './ocean.js';
 import { rebuildDimLines, fmtCm } from './dimensions.js';
 import { buildFrameDispatch } from './frames.js';
 
@@ -31,12 +31,13 @@ function createMonitor(angle_rad, thetaStep_rad, angle_deg, uStart, uWidth, vSta
       vStart: { value: vStart }, vHeight: { value: vHeight },
       halfArc: oceanHalfArcUniform,
       uBloomStrength: oceanBloomStrengthUniform, uBloomRadius: oceanBloomRadiusUniform,
-      uExposure: oceanExposureUniform
+      uExposure: oceanExposureUniform,
+      uSimple: oceanSimpleUniform
     },
     vertexShader: `varying vec2 vUv;
       void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
     fragmentShader: `uniform sampler2D map;
-      uniform float uStart, uWidth, vStart, vHeight, halfArc, uBloomStrength, uBloomRadius, uExposure;
+      uniform float uStart, uWidth, vStart, vHeight, halfArc, uBloomStrength, uBloomRadius, uExposure, uSimple;
       varying vec2 vUv;
       vec3 tap(vec2 uv) { return texture2D(map, uv).rgb; }
       vec3 linearToSRGB(vec3 c) {
@@ -50,6 +51,13 @@ function createMonitor(angle_rad, thetaStep_rad, angle_deg, uStart, uWidth, vSta
         return clamp(vec3(1.60475*a.r-0.53108*a.g-0.07367*a.b, -0.10208*a.r+1.10813*a.g-0.00605*a.b, -0.00327*a.r-0.07276*a.g+1.07602*a.b), 0.0, 1.0);
       }
       void main() {
+        if (uSimple > 0.5) {
+          vec3 deepBlue = vec3(0.004, 0.035, 0.15);
+          vec3 brightBlue = vec3(0.30, 0.55, 0.82);
+          vec3 col = mix(deepBlue, brightBlue, vUv.y);
+          gl_FragColor = vec4(col, 1.0);
+          return;
+        }
         float u_cyl = uStart + vUv.x * uWidth;
         float angle = (u_cyl - 0.5) * 2.0 * halfArc;
         float u_persp = 0.5 + tan(angle) / (2.0 * tan(halfArc));
