@@ -5,7 +5,9 @@
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { OBJExporter } from 'three/addons/exporters/OBJExporter.js';
+import { ColladaExporter } from 'three/addons/exporters/ColladaExporter.js';
 import { layoutGroup, monitorGroup, consoleGroup, frameGroup } from './scene-setup.js';
+import { roomModel } from './room.js';
 import { state } from './state.js';
 
 /**
@@ -16,14 +18,22 @@ function prepareExportScene() {
   const exportGroup = new THREE.Group();
   exportGroup.name = 'BridgeSimulator_Layout';
 
-  // Clone and clean each sub-group
-  const sources = [
+  // Layout sub-groups (children of layoutGroup — need layoutGroup's transform)
+  const layoutSources = [
     { group: monitorGroup, name: 'Monitors' },
     { group: frameGroup, name: 'Frame' },
     { group: consoleGroup, name: 'Consoles' },
   ];
 
-  for (const { group, name } of sources) {
+  // Scene-level objects (already in world space — no extra transform needed)
+  const sceneSources = [];
+  if (roomModel) {
+    sceneSources.push({ group: roomModel, name: 'Room' });
+  }
+
+  const allSources = [...layoutSources, ...sceneSources];
+
+  for (const { group, name } of allSources) {
     if (group.children.length === 0) continue;
     const clone = group.clone(true);
     clone.name = name;
@@ -66,9 +76,23 @@ function prepareExportScene() {
     exportGroup.add(clone);
   }
 
-  // Apply the layout group's world transform to the export group
-  exportGroup.position.copy(layoutGroup.position);
-  exportGroup.rotation.copy(layoutGroup.rotation);
+  // Wrap layout children in a sub-group with layoutGroup's transform
+  // so monitors/consoles/frame stay correctly positioned.
+  // Room model is already in world space and goes at the root level.
+  const layoutWrapper = new THREE.Group();
+  layoutWrapper.name = 'Layout';
+  layoutWrapper.position.copy(layoutGroup.position);
+  layoutWrapper.rotation.copy(layoutGroup.rotation);
+
+  // Move layout items into the wrapper, leave scene-level items at root
+  const layoutNames = new Set(['Monitors', 'Frame', 'Consoles']);
+  const toMove = [];
+  exportGroup.children.forEach(child => {
+    if (layoutNames.has(child.name)) toMove.push(child);
+  });
+  toMove.forEach(child => layoutWrapper.add(child));
+
+  exportGroup.add(layoutWrapper);
   exportGroup.updateMatrixWorld(true);
 
   return exportGroup;
@@ -129,6 +153,24 @@ export function exportOBJ() {
   const blob = new Blob([result], { type: 'text/plain' });
   downloadBlob(blob, getFilenameBase() + '.obj');
   showExportSuccess('OBJ');
+}
+
+/**
+ * Export as COLLADA (.dae) — native SketchUp import format.
+ */
+export function exportDAE() {
+  const exportGroup = prepareExportScene();
+  const exporter = new ColladaExporter();
+
+  // ColladaExporter.parse returns { data: string, textures: [] }
+  const result = exporter.parse(exportGroup, undefined, {
+    unitName: 'meter',
+    unitMeter: 1,
+  });
+
+  const blob = new Blob([result.data], { type: 'application/xml' });
+  downloadBlob(blob, getFilenameBase() + '.dae');
+  showExportSuccess('DAE');
 }
 
 function showExportSuccess(format) {

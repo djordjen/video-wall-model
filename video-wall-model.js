@@ -35,7 +35,7 @@ import {
   changeGridSize, toggleSection, resetLayoutPosition
 } from './js/ui.js';
 import { generateReport, setReportRefresh } from './js/report.js';
-import { exportGLB, exportOBJ, openExportDialog, closeExportDialog, closeExportBackdrop } from './js/export3d.js';
+import { exportGLB, exportOBJ, exportDAE, openExportDialog, closeExportDialog, closeExportBackdrop } from './js/export3d.js';
 import { initShortcuts, toggleShortcutsHelp, closeShortcutsHelp, closeShortcutsBackdrop } from './js/shortcuts.js';
 
 // ── Core refresh function ────────────────────────────────────────────────
@@ -169,6 +169,7 @@ window.resetLayoutPosition = resetLayoutPosition;
 window.generateReport = generateReport;
 window.exportGLB = exportGLB;
 window.exportOBJ = exportOBJ;
+window.exportDAE = exportDAE;
 window.openExportDialog = openExportDialog;
 window.closeExportDialog = closeExportDialog;
 window.closeExportBackdrop = closeExportBackdrop;
