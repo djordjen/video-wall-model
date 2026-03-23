@@ -211,6 +211,34 @@ const _roomRefInterval = setInterval(() => {
   }
 }, 500);
 
+// ── On-demand rendering for simple display mode ─────────────────────────
+
+// In simple mode, we only render when something changes (camera interaction,
+// state change, resize, etc.) then keep rendering for a short damping period
+// to let OrbitControls damping settle, then stop — saving significant GPU.
+let renderCountdown = 0;
+const DAMPING_FRAMES = 90; // frames to keep rendering after last interaction
+
+function markDirty() { renderCountdown = DAMPING_FRAMES; }
+
+// Camera interaction triggers re-render
+orbit.addEventListener('change', markDirty);
+renderer.domElement.addEventListener('pointerdown', markDirty);
+renderer.domElement.addEventListener('wheel', markDirty, { passive: true });
+window.addEventListener('resize', markDirty);
+
+// Any state change triggers re-render
+state.addEventListener('batch', markDirty);
+['monitorCount','radius','elevation','orientation','consoleDist',
+ 'monitorWidth','monitorHeight','monitorDepth','monitorBezel',
+ 'layoutX','layoutZ','layoutRot','frameVisible','frameType',
+ 'dimLinesVisible','collisionEnabled','viewAnglesVisible','fovVisible',
+ 'egressVisible','heatmapVisible','consoleTransparent','cameraMode',
+ 'simpleDisplay','monitorPrice','roomLightsOn','gridCellSize',
+ 'sunElevation','sunAzimuth','exposure','distortion','waveSize',
+ 'bloomStrength','bloomRadius','cloudCoverage','cloudDensity','cloudElevation'
+].forEach(key => state.addEventListener(`change:${key}`, markDirty));
+
 // ── Animation Loop ───────────────────────────────────────────────────────
 
 let lastTs = 0;
@@ -219,10 +247,16 @@ let lastTs = 0;
   lastTs = ts;
   requestAnimationFrame(animate);
 
+  const simple = state.get('simpleDisplay');
+
   tickGarageDoor(dt);
 
+  // In simple mode, skip rendering entirely when nothing has changed
+  if (simple && renderCountdown <= 0) return;
+  if (simple) renderCountdown--;
+
   // Ocean animation (skip when simple display is active for performance)
-  if (!state.get('simpleDisplay')) {
+  if (!simple) {
     oceanWater.material.uniforms['time'].value += 1.0 / 60.0;
     if (oceanSkyUniforms['time']) oceanSkyUniforms['time'].value = ts / 1000;
     renderer.setRenderTarget(oceanRTT); renderer.clear();
