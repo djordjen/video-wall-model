@@ -299,18 +299,4 @@ let lastTs = 0;
   renderer.render(scene, activeCam);
   labelRenderer.render(scene, activeCam);
 
-  // Camera HUD
-  if (!topActive) {
-    const p = camera.position, dir = new THREE.Vector3();
-    camera.getWorldDirection(dir);
-    const lookAt = p.clone().addScaledVector(dir, 1);
-    const mode = state.get('cameraMode');
-    document.getElementById('cam-mode-lbl').textContent =
-      `Mode: ${mode === 'orbit' ? 'Orbit' : mode === 'fp' ? 'First-Person' : 'Walk'}`;
-    document.getElementById('cam-pos-lbl').textContent =
-      `Pos  X ${(p.x*100).toFixed(1)} cm  Y ${(p.y*100).toFixed(1)} cm  Z ${(p.z*100).toFixed(1)} cm`;
-    document.getElementById('cam-look-lbl').textContent =
-      `Look X ${(lookAt.x*100).toFixed(1)} cm  Y ${(lookAt.y*100).toFixed(1)} cm  Z ${(lookAt.z*100).toFixed(1)} cm`;
-    document.getElementById('cam-fov-lbl').textContent = `FOV ${camera.fov.toFixed(0)}°`;
-  }
 })(0);

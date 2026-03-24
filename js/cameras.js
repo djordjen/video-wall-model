@@ -218,13 +218,14 @@ export function exitTopView(refreshFn) {
 export function setCam(mode, refreshFn, arcObjects) {
   if (topActive) exitTopView(refreshFn);
   state.set('cameraMode', mode);
-  ['orb','fp','walk','top'].forEach(id =>
-    document.getElementById('btn-' + id).classList.toggle('active', mode === { orb:'orbit', fp:'fp', walk:'walk', top:'top' }[id])
+  ['orb','walk','top'].forEach(id =>
+    document.getElementById('btn-' + id).classList.toggle('active', mode === { orb:'orbit', walk:'walk', top:'top' }[id])
   );
   if (mode === 'top') {
     enterTopView();
     applyTopViewToSceneObjects(arcObjects);
     document.getElementById('cam-hint').textContent = 'Top-down orthographic view · print-ready';
+    document.getElementById('cam-mode-lbl').textContent = 'Mode: Top View';
     return;
   }
   camera.fov = 60; camera.updateProjectionMatrix();
@@ -233,12 +234,11 @@ export function setCam(mode, refreshFn, arcObjects) {
     camera.position.set(-1.567, 2.643, 1.699);
     orbit.target.set(-1.187, 2.164, 0.907);
     document.getElementById('cam-hint').textContent = 'Left-drag to orbit · Scroll to zoom · Right-drag to pan';
-  } else if (mode === 'fp') {
-    orbit.enabled = false; fpYaw = 0; updateFP();
-    document.getElementById('cam-hint').textContent = 'Left-drag (or touch-drag) to look left/right';
+    document.getElementById('cam-mode-lbl').textContent = 'Mode: Orbit';
   } else {
     orbit.enabled = false;
     walkPos.set(0, EYE_Y, 0); walkYaw = 0; walkPitch = 0; walkFov = 60; updateWalk();
     document.getElementById('cam-hint').textContent = 'WASD to move · Left-drag to look · Scroll to zoom';
+    document.getElementById('cam-mode-lbl').textContent = 'Mode: Walk';
   }
 }

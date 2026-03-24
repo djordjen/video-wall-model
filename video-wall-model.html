@@ -220,17 +220,6 @@
       </div>
     </div>
 
-    <div class="section-title">Camera</div>
-
-    <div class="cam-row">
-      <div class="cam-btn active" id="btn-orb" onclick="setCam('orbit')">Orbit</div>
-      <div class="cam-btn" id="btn-fp" onclick="setCam('fp')">First Person</div>
-      <div class="cam-btn" id="btn-walk" onclick="setCam('walk')">Walk</div>
-      <div class="cam-btn" id="btn-top" onclick="setCam('top')">Top View</div>
-    </div>
-    <div class="hint" id="cam-hint">Left-drag to orbit &nbsp;·&nbsp; Scroll to zoom &nbsp;·&nbsp; Right-drag to pan
-    </div>
-
     <div class="section-title collapsible" onclick="toggleSection(this)">Options <span
         class="section-chevron">▾</span></div>
 
@@ -486,9 +475,8 @@
           <div class="shortcut-section">
             <div class="shortcut-section-title">Camera</div>
             <div class="shortcut-row"><kbd>1</kbd> <span>Orbit view</span></div>
-            <div class="shortcut-row"><kbd>2</kbd> <span>First-person view</span></div>
-            <div class="shortcut-row"><kbd>3</kbd> <span>Walk mode</span></div>
-            <div class="shortcut-row"><kbd>4</kbd> <span>Top view</span></div>
+            <div class="shortcut-row"><kbd>2</kbd> <span>Walk mode</span></div>
+            <div class="shortcut-row"><kbd>3</kbd> <span>Top view</span></div>
           </div>
           <div class="shortcut-section">
             <div class="shortcut-section-title">Monitors</div>
@@ -532,11 +520,13 @@
       <span id="cost-comment"></span>
     </div>
     <div id="overlay-cam">
-      CAMERA<br>
-      <span id="cam-mode-lbl"></span><br>
-      <span id="cam-pos-lbl"></span><br>
-      <span id="cam-look-lbl"></span><br>
-      <span id="cam-fov-lbl"></span>
+      <div id="cam-mode-lbl">Mode: Orbit</div>
+      <div id="cam-hint" class="hint">Left-drag to orbit &middot; Scroll to zoom &middot; Right-drag to pan</div>
+      <div class="cam-row" id="cam-row-overlay">
+        <div class="cam-btn active" id="btn-orb" onclick="setCam('orbit')">Orbit</div>
+        <div class="cam-btn" id="btn-walk" onclick="setCam('walk')">Walk</div>
+        <div class="cam-btn" id="btn-top" onclick="setCam('top')">Top View</div>
+      </div>
     </div>
     <div id="shortcut-hint" onclick="toggleShortcutsHelp()" title="Keyboard shortcuts">? Shortcuts</div>
   </div>

@@ -42,9 +42,8 @@ function handleKey(e) {
   switch (e.key) {
     // Camera modes
     case '1': _setCam('orbit'); break;
-    case '2': _setCam('fp'); break;
-    case '3': _setCam('walk'); break;
-    case '4': _setCam('top'); break;
+    case '2': _setCam('walk'); break;
+    case '3': _setCam('top'); break;
 
     // Monitor count
     case '+':

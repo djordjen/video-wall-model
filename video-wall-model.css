@@ -799,21 +799,53 @@ input[type="range"]::-webkit-slider-thumb {
   position: absolute;
   bottom: 12px;
   left: 14px;
-  font-size: 10px;
-  color: #2e4e6e;
   text-align: left;
-  line-height: 1.8;
-  pointer-events: none;
-  font-family: 'Consolas', 'Courier New', monospace;
+  pointer-events: auto;
 }
 
-#overlay-cam span {
-  color: #3a6a9a;
+#overlay-cam #cam-mode-lbl {
+  font-size: 10px;
+  font-weight: 600;
+  color: #5a8aba;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  margin-bottom: 2px;
 }
 
-#overlay-cam br:first-of-type {
-  display: block;
-  margin-top: 4px;
+#overlay-cam .hint {
+  font-size: 9px;
+  color: #3a5a7a;
+  margin-bottom: 6px;
+  line-height: 1.4;
+}
+
+#overlay-cam .cam-row {
+  display: flex;
+  gap: 5px;
+}
+
+#overlay-cam .cam-btn {
+  padding: 4px 10px;
+  background: rgba(10, 20, 35, 0.75);
+  border: 1px solid #1e3a5a;
+  border-radius: 4px;
+  color: #4a6a8a;
+  font-size: 10px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.15s;
+  user-select: none;
+}
+
+#overlay-cam .cam-btn:hover {
+  border-color: #2a5a8a;
+  color: #8ab8d8;
+}
+
+#overlay-cam .cam-btn.active {
+  background: rgba(18, 42, 72, 0.85);
+  border-color: #3a8acd;
+  color: #6ac4f4;
 }
 
 #overlay-cost {
@@ -1025,9 +1057,7 @@ body.top-view #cost-comment {
   color: #444 !important;
 }
 
-body.top-view #overlay-cam {
-  display: none;
-}
+/* overlay-cam stays visible in top-view so user can switch back */
 
 body.top-view #grid-size-label {
   color: #333;
@@ -1044,13 +1074,15 @@ body.top-view .grid-ctrl-btn:hover {
   color: #000;
 }
 
-body.top-view #share-btn {
+body.top-view #share-btn,
+body.top-view #analyze-btn {
   background: #e8e8e8;
   border-color: #aaa;
   color: #333;
 }
 
-body.top-view #share-btn:hover {
+body.top-view #share-btn:hover,
+body.top-view #analyze-btn:hover {
   border-color: #555;
   color: #000;
 }
@@ -1362,6 +1394,31 @@ body.top-view #export3d-btn {
 
 body.top-view #report-btn:hover,
 body.top-view #export3d-btn:hover {
+  border-color: #555;
+  color: #000;
+}
+
+body.top-view #overlay-cam #cam-mode-lbl {
+  color: #555;
+}
+
+body.top-view #overlay-cam .hint {
+  color: #777;
+}
+
+body.top-view #overlay-cam .cam-btn {
+  background: #e8e8e8;
+  border-color: #aaa;
+  color: #333;
+}
+
+body.top-view #overlay-cam .cam-btn:hover {
+  border-color: #555;
+  color: #000;
+}
+
+body.top-view #overlay-cam .cam-btn.active {
+  background: #d0d8e0;
   border-color: #555;
   color: #000;
 }
