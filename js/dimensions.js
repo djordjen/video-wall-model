@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { state } from './state.js';
-import { layoutGroup, dimGroup, consoleGroup, monitorGroup, scene } from './scene-setup.js';
+import { layoutGroup, dimGroup, consoleGroup, monitorGroup, doorGroup, scene } from './scene-setup.js';
 
 export function fmtCm(m) { return (m * 100).toFixed(1) + ' cm'; }
 
@@ -213,8 +213,9 @@ export function applyDimLinesVisibility(arcObjects) {
   wallBackLabelObj.visible = wallShow;
   // Arc objects: horizon line, horizon label, arc lines, FOV lines
   arcObjects.forEach(o => { o.visible = show; });
-  // Angle labels on each monitor
+  // Angle labels on each monitor (including door-reparented one)
   monitorGroup.traverse(c => { if (c.isCSS2DObject) c.visible = show; });
+  doorGroup.traverse(c => { if (c.isCSS2DObject) c.visible = show; });
 }
 
 export function updateConsoleGroupZ() {

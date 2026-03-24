@@ -37,11 +37,13 @@ import {
 import { generateReport, setReportRefresh } from './js/report.js';
 import { exportGLB, exportOBJ, exportDAE, openExportDialog, closeExportDialog, closeExportBackdrop } from './js/export3d.js';
 import { initShortcuts, toggleShortcutsHelp, closeShortcutsHelp, closeShortcutsBackdrop } from './js/shortcuts.js';
+import { assembleDoor, updateDoorAnimation, clearDoor, toggleDoor, getDoorPivot } from './js/door.js';
 
 // ── Core refresh function ────────────────────────────────────────────────
 
 function refresh() {
   buildLayout();
+  assembleDoor();
   updateConsoleGroupZ();
   updateCostLabel();
   applyDimLinesVisibility(arcObjects);
@@ -108,6 +110,7 @@ state.addEventListener('change:frameVisible', () => {
 });
 state.addEventListener('change:frameType', () => {
   if (state.get('frameVisible')) buildFrameDispatch();
+  assembleDoor();
 });
 
 // Dim lines toggle
@@ -174,8 +177,30 @@ window.openExportDialog = openExportDialog;
 window.closeExportDialog = closeExportDialog;
 window.closeExportBackdrop = closeExportBackdrop;
 window.toggleShortcutsHelp = toggleShortcutsHelp;
+window.toggleDoor = toggleDoor;
 window.closeShortcutsHelp = closeShortcutsHelp;
 window.closeShortcutsBackdrop = closeShortcutsBackdrop;
+
+// ── Door click handler (raycasts on canvas double-click) ─────────────────
+{
+  const raycaster = new THREE.Raycaster();
+  const mouse = new THREE.Vector2();
+  const canvas = document.getElementById('c');
+  canvas.addEventListener('dblclick', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    const activeCam = topActive ? topCam : camera;
+    raycaster.setFromCamera(mouse, activeCam);
+    const doorPivot = getDoorPivot();
+    if (!doorPivot || doorPivot.children.length === 0) return;
+    const hits = raycaster.intersectObjects(doorPivot.children, true);
+    if (hits.length > 0) {
+      toggleDoor();
+      markDirty();
+    }
+  });
+}
 
 // ── Initialize ───────────────────────────────────────────────────────────
 
@@ -250,6 +275,7 @@ let lastTs = 0;
   const simple = state.get('simpleDisplay');
 
   tickGarageDoor(dt);
+  if (updateDoorAnimation()) markDirty();
 
   // In simple mode, skip rendering entirely when nothing has changed
   if (simple && renderCountdown <= 0) return;

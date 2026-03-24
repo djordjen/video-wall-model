@@ -75,7 +75,7 @@ export const state = new AppState({
   monitorPrice: 0,
 
   // Frame
-  frameType: 'custom',
+  frameType: 'woodframe',
   frameVisible: true,
 
   // Options

@@ -79,6 +79,9 @@ layoutGroup.add(monitorGroup);
 export const frameGroup = new THREE.Group();
 layoutGroup.add(frameGroup);
 
+export const doorGroup = new THREE.Group();
+layoutGroup.add(doorGroup);
+
 export const dimGroup = new THREE.Group();
 layoutGroup.add(dimGroup);
 
@@ -87,6 +90,7 @@ export const matBezel = new THREE.MeshStandardMaterial({ color: 0x1a1a20, roughn
 export const frameMat = new THREE.MeshStandardMaterial({ color: 0x808080, roughness: 0.35, metalness: 0.85 });
 export const casterMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.7, metalness: 0.3 });
 export const woodMat = new THREE.MeshStandardMaterial({ color: 0x606060, roughness: 0.45, metalness: 0.15 });
+export const hingeMat = new THREE.MeshStandardMaterial({ color: 0xc0a030, roughness: 0.3, metalness: 0.8 });
 
 // Screen-glow point lights (only active when room lights are off)
 export const screenGlowLights = [];

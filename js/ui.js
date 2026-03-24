@@ -201,6 +201,8 @@ export function initUI() {
   document.getElementById('opt-frame-type').addEventListener('change', e => {
     state.set('frameType', e.target.value);
   });
+  // Sync HTML select value to state (fixes ES module caching of old defaults)
+  state.set('frameType', document.getElementById('opt-frame-type').value);
 
   // Environment sliders
   syncEnvPair('env-elevation',     'env-elevation-rng',     'sunElevation');
@@ -312,9 +314,10 @@ export function loadPresets() {
         opt.textContent = p.name;
         sel.appendChild(opt);
       });
-      sel.addEventListener('change', () => {
-        if (sel.value === '') return;
-        const p = presets[parseInt(sel.value)];
+      const applyPreset = (idx) => {
+        sel.value = idx;
+        const p = presets[idx];
+        if (!p) return;
 
         // Monitor count — set immediately (discrete value)
         const cntRadio = document.querySelector(`input[name="cnt"][value="${p.n}"]`);
@@ -385,7 +388,17 @@ export function loadPresets() {
             document.getElementById('overlay-orient').textContent = label;
           }
         }
+      };
+
+      sel.addEventListener('change', () => {
+        if (sel.value === '') return;
+        applyPreset(parseInt(sel.value));
       });
+
+      // Auto-select preset #2: "9 x 65" (index 2) if no URL params override
+      if (!location.search || location.search === '?') {
+        applyPreset(2);
+      }
     })
     .catch(() => {
       document.getElementById('preset-select').innerHTML =
