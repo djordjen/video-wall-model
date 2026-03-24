@@ -19,7 +19,12 @@
       "WebFetch(domain:objects.eanixter.com)",
       "WebFetch(domain:www.ergodirect.com)",
       "Bash(findstr :3400)",
-      "Bash(powershell.exe -NoProfile:*)"
+      "Bash(powershell.exe -NoProfile:*)",
+      "Bash(node -e \":*)",
+      "Bash(grep -i \"coordinate\\\\|axis\\\\|comment\\\\|//\")",
+      "Bash(cp video-wall-model-webgl.html video-wall-model.html)",
+      "Bash(cp video-wall-model-webgl.js video-wall-model.js)",
+      "Bash(cp video-wall-model-webgl.css video-wall-model.css)"
     ]
   }
 }

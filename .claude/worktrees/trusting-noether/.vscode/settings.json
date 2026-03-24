@@ -1,0 +1,6 @@
+{
+    "chat.tools.terminal.autoApprove": {
+        "Start-Process": true,
+        "Invoke-Item": true
+    }
+}
