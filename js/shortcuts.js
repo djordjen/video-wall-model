@@ -138,7 +138,7 @@ function handleKey(e) {
       break;
     }
 
-    // Toggle steel frame
+    // Toggle display stands
     case 'f':
     case 'F': {
       const cb = document.getElementById('opt-frame');

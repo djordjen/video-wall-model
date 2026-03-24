@@ -28,10 +28,11 @@ The application is deployed as a static site and can be accessed directly via a 
 - **Light switch** — toggle room lighting for day/night bridge simulation
 - **Collision detection** — real-time warning when the monitor array intersects consoles or room walls
 
-### Steel Frame & Stand Options
+### Display Stand Options
 - **Custom steel frame** — parametric 4-post RHS steel frame with calculated weight estimate
 - **Mobile cart stands** — two alternative cart options (Peerless SR560M-style with curved legs, and 3-leg straight cart with casters)
-- **Frame weight estimation** — based on real steel density (7,850 kg/m³) and hollow RHS section properties
+- **Wood frame** — plywood box-cabinet sections per engineering drawings, with weight estimate based on plywood density
+- **Stand weight estimation** — steel frames use real steel density (7,850 kg/m³) and hollow RHS section properties; wood frames use plywood density
 
 ### Ergonomic Analysis
 - **Layout ergonomic analysis dialog** — evaluates the configuration against maritime bridge design guidelines
@@ -52,7 +53,6 @@ The application is deployed as a static site and can be accessed directly via a 
 
 ### Camera Modes
 - **Orbit** — free orbit around the scene, with damping
-- **First Person** — positioned at operator eye level, looking forward
 - **Walk** — WASD + mouse-look navigation through the bridge
 - **Top View** — orthographic overhead camera that auto-fits the room
 
@@ -76,7 +76,7 @@ The application is deployed as a static site and can be accessed directly via a 
 
 | Key | Action |
 |-----|--------|
-| `1` `2` `3` `4` | Camera: Orbit / First-person / Walk / Top |
+| `1` `2` `3` | Camera: Orbit / Walk / Top |
 | `+` `-` | Add / remove monitors |
 | `R` | Reset layout position |
 | `[` `]` | Decrease / increase grid size |
@@ -86,7 +86,7 @@ The application is deployed as a static site and can be accessed directly via a 
 | `O` | Toggle FOV cones |
 | `G` | Toggle egress paths |
 | `M` | Toggle visibility heatmap |
-| `F` | Toggle steel frame |
+| `F` | Toggle display stands |
 | `P` | Toggle side panel |
 | `E` | Export PDF report |
 | `X` | Export 3D model |
@@ -113,7 +113,7 @@ No build step, no bundler, no `node_modules`. The application loads directly fro
 │   ├── monitors.js          # Monitor arc layout geometry
 │   ├── frames.js            # Steel frame & cart stand generation
 │   ├── room.js              # Room model loader, garage door, lights
-│   ├── cameras.js           # Orbit, first-person, walk, and top-view cameras
+│   ├── cameras.js           # Orbit, walk, and top-view cameras
 │   ├── ocean.js             # Animated ocean water surface
 │   ├── dimensions.js        # Dimension line overlays (CSS2D labels)
 │   ├── collision.js         # Collision detection (OBB-based)

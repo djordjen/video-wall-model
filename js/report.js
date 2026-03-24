@@ -294,7 +294,7 @@ export function generateReport() {
     <div class="config-row"><span class="label">Console Distance</span><span class="value">${config.consoleDist} cm</span></div>
     <div class="config-row"><span class="label">Monitor Dimensions</span><span class="value">${config.monitorWidth} × ${config.monitorHeight} × ${config.monitorDepth} mm</span></div>
     <div class="config-row"><span class="label">Bezel Width</span><span class="value">${config.monitorBezel} mm</span></div>
-    <div class="config-row"><span class="label">Stand Type</span><span class="value">${config.frameType === 'custom' ? 'Custom Steel Frame' : config.frameType === 'sr560m' ? 'Cart (4 curved legs)' : 'Cart (3 straight legs)'}</span></div>
+    <div class="config-row"><span class="label">Stand Type</span><span class="value">${config.frameType === 'custom' ? 'Custom Steel Frame' : config.frameType === 'sr560m' ? 'Cart (4 curved legs)' : config.frameType === 'woodframe' ? 'Wood Frame (plywood)' : 'Cart (3 straight legs)'}</span></div>
   </div>
 </div>
 

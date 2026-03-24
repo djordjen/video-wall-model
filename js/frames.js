@@ -25,11 +25,16 @@ function clearFrame() {
 export function updateFrameWeightLabel() {
   const row = document.getElementById('frame-weight-row');
   const el = document.getElementById('i-frame-weight');
+  const lbl = document.getElementById('i-frame-weight-label');
   if (!row || !el) return;
   if (state.get('frameVisible') && lastFrameWeight > 0) {
     row.style.display = '';
     const n = state.get('monitorCount');
     el.textContent = (lastFrameWeight / n).toFixed(1) + ' kg × ' + n + ' = ' + lastFrameWeight.toFixed(1) + ' kg';
+    if (lbl) {
+      const ft = state.get('frameType');
+      lbl.textContent = ft === 'woodframe' ? 'Wood Frame Weight (est.)' : 'Steel Frame Weight (est.)';
+    }
   } else {
     row.style.display = 'none';
   }
