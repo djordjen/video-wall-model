@@ -73,8 +73,16 @@ export function closeAnalysisDialog() {
 // ── Grid Control ─────────────────────────────────────────────────────────
 
 export function changeGridSize(delta) {
-  const next = Math.round((state.get('gridCellSize') + delta) * 100) / 100;
-  if (next < 0.1 || next > 5.0) return;
+  const cur = state.get('gridCellSize');
+  const stops = [0.01, 0.05, 0.1]; // 1cm, 5cm, 10cm
+  const idx = stops.findIndex(s => Math.abs(s - cur) < 0.001);
+  let next;
+  if (delta < 0) {
+    next = idx > 0 ? stops[idx - 1] : idx === 0 ? stops[0] : stops[stops.length - 2];
+  } else {
+    next = idx >= 0 && idx < stops.length - 1 ? stops[idx + 1] : idx === stops.length - 1 ? stops[stops.length - 1] : stops[1];
+  }
+  if (next === cur) return;
   state.set('gridCellSize', next);
   replaceGrid(next);
   document.getElementById('grid-size-label').textContent = 'Grid: ' + Math.round(next * 100) + ' cm';

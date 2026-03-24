@@ -32,6 +32,19 @@ export const SR_SHELF_D    = 0.250;
 export const SR_SHELF_T    = 0.005;
 export const SR_WEIGHT     = 30;     // cart weight in kg (from spec)
 
+// Wood frame constants (metres) — based on ACD-TUS-C-00703-100 plywood drawings
+export const WOOD_T          = 0.016;   // 16mm plywood thickness
+export const WOOD_RAIL_W     = 0.061;   // 61mm rail width (side uprights)
+export const WOOD_CROSS_H    = 0.050;   // 50mm cross-member height
+export const WOOD_BASE_D     = 0.200;   // 200mm base foot depth (front-to-back)
+export const WOOD_BASE_WING  = 0.1325;  // 132.5mm base wing extension each side
+export const WOOD_SIDE_MARGIN= 0.050;   // 50mm margin from monitor edge to frame outer edge
+export const WOOD_TOP_EXT    = 0.050;   // 50mm frame extends above monitor top
+export const WOOD_BOT_GAP    = 0.040;   // 40mm gap below monitor to frame cross-member
+export const WOOD_VENT_W     = 0.060;   // ventilation slot width
+export const WOOD_VENT_H     = 0.010;   // ventilation slot height
+export const PLYWOOD_DENSITY = 680;     // kg/m³ birch plywood
+
 // Room
 export const ROOM_WALL_THICK = 0.23; // 23 cm
 
