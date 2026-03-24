@@ -224,8 +224,9 @@ loadMonitorModels().then(() => {
   // After models load and apply, do initial refresh + layout position
   refresh();
   updateLayoutPosition();
+  // Load presets after models so preset can set the correct monitor model
+  loadPresets();
 });
-loadPresets();
 
 // Pass room model reference to cameras for top-view fitting
 // (checked periodically since room loads async)
