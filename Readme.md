@@ -4,6 +4,8 @@ An interactive 3D web application for designing and evaluating video-wall monito
 
 The tool lets naval architects, bridge designers, and equipment integrators configure curved multi-monitor arrays in a realistic bridge environment — complete with consoles, room geometry, ocean environment, and detailed ergonomic analysis — all running in the browser with no installation required.
 
+<img width="3839" height="1876" alt="image" src="https://github.com/user-attachments/assets/ff80f69c-9803-475a-b8bd-90a9dca93649" />
+
 ## Live Demo
 
 The application is deployed as a static site and can be accessed directly via a web browser. For local development, see [Running Locally](#running-locally).
