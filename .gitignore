@@ -1,0 +1,30 @@
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Claude Code
+.claude/
+
+# OS files
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Backups & archives
+*.zip
+*.rar
+*.7z
+
+# Python
+__pycache__/
+*.pyc
+
+# Node (in case npm is ever added)
+node_modules/
+package-lock.json
+
+# SketchUp source files (large binary, keep in project but not in repo)
+*.skp
