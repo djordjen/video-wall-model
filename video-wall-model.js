@@ -42,6 +42,7 @@ import { assembleDoor, updateDoorAnimation, clearDoor, toggleDoor, getDoorPivot 
 // ── Core refresh function ────────────────────────────────────────────────
 
 function refresh() {
+  clearDoor();      // return door monitor/frame before buildLayout clears monitorGroup
   buildLayout();
   assembleDoor();
   updateConsoleGroupZ();
@@ -109,6 +110,7 @@ state.addEventListener('change:frameVisible', () => {
   }
 });
 state.addEventListener('change:frameType', () => {
+  clearDoor();       // return door monitor/frame before frame rebuild
   if (state.get('frameVisible')) buildFrameDispatch();
   assembleDoor();
 });
@@ -214,6 +216,7 @@ initShortcuts({
   resetLayoutPosition,
   openReport: generateReport,
   openExport: openExportDialog,
+  toggleDoor,
 });
 loadConsoles(() => {
   updateConsoleGroupZ();

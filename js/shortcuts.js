@@ -11,6 +11,7 @@ let _changeGridSize = null;
 let _resetLayoutPosition = null;
 let _openReport = null;
 let _openExport = null;
+let _toggleDoor = null;
 
 export function initShortcuts(deps) {
   _setCam = deps.setCam;
@@ -20,6 +21,7 @@ export function initShortcuts(deps) {
   _resetLayoutPosition = deps.resetLayoutPosition;
   _openReport = deps.openReport;
   _openExport = deps.openExport;
+  _toggleDoor = deps.toggleDoor;
 
   window.addEventListener('keydown', handleKey);
 }
@@ -146,6 +148,12 @@ function handleKey(e) {
       state.set('frameVisible', cb.checked);
       break;
     }
+
+    // Toggle door (hinged section)
+    case 't':
+    case 'T':
+      if (_toggleDoor) _toggleDoor();
+      break;
 
     // Toggle panel
     case 'p':

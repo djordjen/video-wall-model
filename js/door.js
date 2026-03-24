@@ -21,6 +21,10 @@ let animStart = 0;
 let animFrom = 0;
 let animTo = 0;
 
+// Saved references + original local transforms so we can return them cleanly
+let savedMonitor = null;   // { mesh, pos, rot, scale }
+let savedFrame = null;     // { mesh, pos, rot, scale }
+
 export function isDoorOpen() { return doorOpen; }
 export function getDoorPivot() { return doorPivot; }
 
@@ -66,14 +70,28 @@ export function assembleDoor() {
   frameGroup.updateMatrixWorld(true);
 
   // Reparent the monitor — attach() preserves world transform
+  savedMonitor = null;
   if (DOOR_SECTION_INDEX < monitorGroup.children.length) {
     const monMesh = monitorGroup.children[DOOR_SECTION_INDEX];
+    savedMonitor = {
+      mesh: monMesh,
+      pos: monMesh.position.clone(),
+      rot: monMesh.rotation.clone(),
+      scale: monMesh.scale.clone(),
+    };
     doorPivot.attach(monMesh);
   }
 
   // Reparent the frame section
+  savedFrame = null;
   if (DOOR_SECTION_INDEX < frameGroup.children.length) {
     const frameSec = frameGroup.children[DOOR_SECTION_INDEX];
+    savedFrame = {
+      mesh: frameSec,
+      pos: frameSec.position.clone(),
+      rot: frameSec.rotation.clone(),
+      scale: frameSec.scale.clone(),
+    };
     doorPivot.attach(frameSec);
   }
 
@@ -85,6 +103,7 @@ export function assembleDoor() {
     const hinge = new THREE.Mesh(geo, hingeMat);
     hinge.position.set(0, hy, 0);
     hinge.castShadow = true;
+    hinge.userData.isDoorAccessory = true;
     doorPivot.add(hinge);
   }
 
@@ -97,6 +116,7 @@ export function assembleDoor() {
       stripMat
     );
     strip.position.set(0.06, sy, 0.003);
+    strip.userData.isDoorAccessory = true;
     doorPivot.add(strip);
   }
 
@@ -111,6 +131,7 @@ export function assembleDoor() {
   arrow.position.set(0.03, elev_m + mH * 0.5, 0.003);
   arrow.rotation.x = 0;
   arrow.rotation.z = -Math.PI / 2; // point downward = toward open direction
+  arrow.userData.isDoorAccessory = true;
   doorPivot.add(arrow);
 
   doorOpen = false;
@@ -118,6 +139,30 @@ export function assembleDoor() {
 }
 
 export function clearDoor() {
+  // Return borrowed monitor and frame section to their original groups
+  // using saved local transforms (avoids attach() matrix round-trip issues).
+  if (doorPivot) {
+    if (savedMonitor) {
+      doorPivot.remove(savedMonitor.mesh);
+      savedMonitor.mesh.position.copy(savedMonitor.pos);
+      savedMonitor.mesh.rotation.copy(savedMonitor.rot);
+      savedMonitor.mesh.scale.copy(savedMonitor.scale);
+      // Insert back at the correct index
+      monitorGroup.children.splice(DOOR_SECTION_INDEX, 0, savedMonitor.mesh);
+      savedMonitor.mesh.parent = monitorGroup;
+      savedMonitor = null;
+    }
+    if (savedFrame) {
+      doorPivot.remove(savedFrame.mesh);
+      savedFrame.mesh.position.copy(savedFrame.pos);
+      savedFrame.mesh.rotation.copy(savedFrame.rot);
+      savedFrame.mesh.scale.copy(savedFrame.scale);
+      frameGroup.children.splice(DOOR_SECTION_INDEX, 0, savedFrame.mesh);
+      savedFrame.mesh.parent = frameGroup;
+      savedFrame = null;
+    }
+  }
+
   while (doorGroup.children.length) {
     const c = doorGroup.children[0];
     c.traverse(o => {
