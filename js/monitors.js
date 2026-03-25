@@ -197,6 +197,9 @@ export function buildLayout() {
   document.getElementById('i-sag').textContent = fmtCm(sag);
   document.getElementById('i-mh').textContent = fmtCm(mH);
   document.getElementById('i-th').textContent = fmtCm(elev_m + mH);
+  const BZ = state.BZ;
+  const screenArea = N * (mW - BZ * 2) * (mH - BZ * 2);
+  document.getElementById('i-screen-area').textContent = screenArea.toFixed(2) + ' m²';
   document.getElementById('i-arc').classList.toggle('warn', over180);
 
   rebuildDimLines(N, R_front_m, elev_m, thetaStep, totalArc);
